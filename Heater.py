@@ -10,7 +10,9 @@ class BurnerCanvas(QWidget):
     # אתחול אזור הציור הווקטורי של המבער והלהבות
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setFixedSize(155, 68)
+        self.base_width = 155.0
+        self.base_height = 68.0
+        self.setFixedSize(130, 50)
         self.heating_power = 0.0
         self.max_power = 1000.0
         self.is_active = False
@@ -33,6 +35,10 @@ class BurnerCanvas(QWidget):
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.scale(
+            self.width() / self.base_width,
+            self.height() / self.base_height,
+        )
 
         # ציור הלהבות רק כאשר החימום פעיל וההספק חיובי
         if self.is_active and self.heating_power > 0.0:
@@ -225,14 +231,14 @@ class HeaterWidget(QWidget):
 
     # בניית מבנה הרכיב: מבער וקטורי למעלה ותווית מצב קומפקטית מתחתיו
     def setupUI(self):
-        self.setFixedSize(155, 88)
+        self.setFixedSize(130, 68)
 
         self.burner_canvas = BurnerCanvas(self)
         self.burner_canvas.max_power = self.max_power
 
         self.status_label = QLabel("Heater OFF")
         self.status_label.setObjectName("heaterStatusLabel")
-        self.status_label.setFixedSize(155, 18)
+        self.status_label.setFixedSize(130, 16)
         self.status_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
         layout = QVBoxLayout()
@@ -301,15 +307,15 @@ class HeaterWidget(QWidget):
         if self.heating_power <= 0.0:
             self.status_label.setText("Heater OFF")
             self.status_label.setStyleSheet(
-                "color: #64748B; background-color: transparent; font-size: 12px; font-weight: 600;"
+                "color: #64748B; background-color: transparent; font-size: 11px; font-weight: 600;"
             )
         elif self.is_running:
             self.status_label.setText(f"Heating {self.heating_power:.1f} W")
             self.status_label.setStyleSheet(
-                "color: #B45309; background-color: transparent; font-size: 12px; font-weight: bold;"
+                "color: #B45309; background-color: transparent; font-size: 11px; font-weight: bold;"
             )
         else:
             self.status_label.setText(f"Heater Set: {self.heating_power:.1f} W")
             self.status_label.setStyleSheet(
-                "color: #92400E; background-color: transparent; font-size: 12px; font-weight: 600;"
+                "color: #92400E; background-color: transparent; font-size: 11px; font-weight: 600;"
             )

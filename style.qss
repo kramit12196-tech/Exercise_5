@@ -5,6 +5,12 @@
     color: #23364D;
 }
 
+#mainWindow QScrollArea#mainScrollArea,
+#mainWindow QWidget#mainScrollContent {
+    background-color: transparent;
+    border: none;
+}
+
 #mainWindow QLabel {
     color: #23364D;
     background-color: transparent;
@@ -19,7 +25,7 @@
 
 #mainWindow QLabel#headerTitle {
     color: #FFFFFF;
-    font-size: 24px;
+    font-size: 22px;
     font-weight: bold;
 }
 
@@ -87,7 +93,7 @@
 /* כותרות ותוויות משניות */
 #mainWindow QLabel#bodyTitle {
     color: #23364D;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: bold;
 }
 
@@ -105,7 +111,7 @@
 /* מלבני הגופים והמוט המחבר */
 #mainWindow QLabel#bodyVisual {
     color: #FFFFFF;
-    font-size: 21px;
+    font-size: 19px;
     font-weight: bold;
     border-radius: 6px;
 }
@@ -140,7 +146,7 @@
 
 #mainWindow QLabel#heatRateValue {
     color: #23364D;
-    font-size: 19px;
+    font-size: 18px;
     font-weight: bold;
 }
 
@@ -172,7 +178,7 @@
     color: #23364D;
     border: 1px solid #CBD5E1;
     border-radius: 6px;
-    font-size: 21px;
+    font-size: 19px;
     font-weight: bold;
 }
 
@@ -374,12 +380,6 @@
     background-color: #FFFFFF;
     border: 1px solid #E3E8EE;
     border-radius: 10px;
-}
-
-#graphWindow QScrollArea#controlsScrollArea,
-#graphWindow QWidget#controlsScrollContent {
-    background-color: transparent;
-    border: none;
 }
 
 #graphWindow QLabel#sectionTitle,
