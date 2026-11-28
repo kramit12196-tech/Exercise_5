@@ -293,8 +293,6 @@ class ExportWindow(QWidget):
         os.startfile(file_name)
         return True
 
-
-# הפעלת חלון הייצוא לבדיקה ישירה
 if __name__ == "__main__":
     app = QApplication()
     window = ExportWindow()

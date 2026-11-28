@@ -1229,7 +1229,6 @@ class HeatTransfer(QWidget):
         self.body2_heater.stop_animation()
         super().closeEvent(event)
 
-# הפעלת החלון הראשי וטעינת קובץ העיצוב
 if __name__ == "__main__":
     app = QApplication()
     with open("style.qss", encoding="utf-8") as f:

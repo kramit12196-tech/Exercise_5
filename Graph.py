@@ -1441,7 +1441,6 @@ class GraphWindow(QWidget):
         self.export_window.refresh_options()
         self.export_window.show()
 
-# הפעלת חלון הגרפים לבדיקה ישירה
 if __name__ == "__main__":
     app = QApplication()
     with open("style.qss", encoding="utf-8") as f:
