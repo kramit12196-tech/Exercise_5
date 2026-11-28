@@ -381,6 +381,58 @@ class GraphWindow(QWidget):
                     text.set_fontsize(legend_fs)
             canvas.draw_idle()
 
+    # יצירת קו הפרדה אופקי דק בין אזורים בכרטיס
+    def create_divider(self):
+        divider = QWidget()
+        divider.setObjectName("dividerLine")
+        divider.setFixedHeight(1)
+        return divider
+
+    # יצירת תווית מעוצבת עם שם אובייקט ויישור אופציונלי למרכז
+    def create_label(self, text, object_name, centered=False):
+        label = QLabel(text)
+        label.setObjectName(object_name)
+        if centered:
+            label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        return label
+
+    # יצירת כפתור מעוצב ומחובר לפעולה
+    def create_button(self, text, object_name, callback, enabled=True):
+        button = QPushButton(text)
+        button.setObjectName(object_name)
+        button.setEnabled(enabled)
+        button.clicked.connect(callback)
+        return button
+
+    # יצירת לשונית גרף שלמה עם Figure, Canvas, Axes, סרגל ניווט ופריסה
+    def create_graph_tab(self, title, ylabel):
+        tab_page = QWidget()
+        tab_page.setObjectName("graphTabPage")
+
+        figure = Figure(figsize=(8, 3.3), layout="constrained")
+        canvas = FigureCanvasQTAgg(figure)
+        canvas.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
+        )
+        ax = figure.add_subplot(111)
+        self.style_axes(title, ax, figure, ylabel)
+
+        toolbar = NavigationToolbar2QT(canvas, self)
+
+        tab_layout = QVBoxLayout()
+        tab_layout.addWidget(canvas, 1)
+        tab_layout.addWidget(toolbar)
+        tab_page.setLayout(tab_layout)
+
+        return tab_page, figure, canvas, ax, toolbar, tab_layout
+
+    # יצירת קנבס Matplotlib ייעודי להצגת משוואה מתמטית
+    def create_equation_canvas(self):
+        figure = Figure()
+        canvas = FigureCanvasQTAgg(figure)
+        ax = figure.add_subplot(111)
+        return figure, canvas, ax
+
     # בניית ממשק המשתמש
     def setupUI(self):
         self.setObjectName("graphWindow")
@@ -390,102 +442,64 @@ class GraphWindow(QWidget):
         self.header_card = QWidget()
         self.header_card.setObjectName("graphHeaderCard")
 
-        self.header_title = QLabel("Heat Transfer Graphs")
-        self.header_title.setObjectName("headerTitle")
-
-        self.header_subtitle = QLabel("Simulation Results & Comparison")
-        self.header_subtitle.setObjectName("headerSubtitle")
+        self.header_title = self.create_label(
+            "Heat Transfer Graphs", "headerTitle"
+        )
+        self.header_subtitle = self.create_label(
+            "Simulation Results & Comparison", "headerSubtitle"
+        )
 
         self.header_text_layout = QVBoxLayout()
         self.header_text_layout.setContentsMargins(0, 0, 0, 0)
-        self.header_text_layout.setSpacing(2)
         self.header_text_layout.addWidget(self.header_title)
         self.header_text_layout.addWidget(self.header_subtitle)
 
         self.header_layout = QHBoxLayout()
-        self.header_layout.setContentsMargins(16, 8, 16, 8)
         self.header_layout.addLayout(self.header_text_layout)
         self.header_layout.addStretch()
         self.header_card.setLayout(self.header_layout)
 
-        # יצירת אזור הלשוניות לשלושת הגרפים בצד שמאל
+        # יצירת אזור הלשוניות לשלושת הגרפים בצד שמאל באמצעות מתודת עזר משותפת
         self.graph_tabs = QTabWidget()
         self.graph_tabs.setObjectName("graphTabs")
 
-        # לשונית 1: גרף טמפרטורה מול זמן
-        self.temperature_tab = QWidget()
-        self.temperature_tab.setObjectName("graphTabPage")
+        (
+            self.temperature_tab,
+            self.figure,
+            self.canvas,
+            self.ax,
+            self.toolbar,
+            self.temperature_tab_layout,
+        ) = self.create_graph_tab("Temperature vs. Time", "Temperature (°C)")
 
-        self.figure = Figure(figsize=(8, 3.3), layout="constrained")
-        self.canvas = FigureCanvasQTAgg(self.figure)
-        self.canvas.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
-        self.ax = self.figure.add_subplot(111)
-        self.style_axes("Temperature vs. Time")
-
-        self.toolbar = NavigationToolbar2QT(self.canvas, self)
-
-        self.temperature_tab_layout = QVBoxLayout()
-        self.temperature_tab_layout.addWidget(self.canvas, 1)
-        self.temperature_tab_layout.addWidget(self.toolbar)
-        self.temperature_tab.setLayout(self.temperature_tab_layout)
-
-        # לשונית 2: גרף קצב מעבר חום מול זמן
-        self.rate_tab = QWidget()
-        self.rate_tab.setObjectName("graphTabPage")
-
-        self.rate_figure = Figure(figsize=(8, 3.3), layout="constrained")
-        self.rate_canvas = FigureCanvasQTAgg(self.rate_figure)
-        self.rate_canvas.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
-        self.rate_ax = self.rate_figure.add_subplot(111)
-        self.style_axes(
-            "Heat Transfer Rate vs. Time",
-            self.rate_ax,
+        (
+            self.rate_tab,
             self.rate_figure,
-            "Heat Transfer Rate (W)",
+            self.rate_canvas,
+            self.rate_ax,
+            self.rate_toolbar,
+            self.rate_tab_layout,
+        ) = self.create_graph_tab(
+            "Heat Transfer Rate vs. Time", "Heat Transfer Rate (W)"
         )
 
-        self.rate_toolbar = NavigationToolbar2QT(self.rate_canvas, self)
-
-        self.rate_tab_layout = QVBoxLayout()
-        self.rate_tab_layout.addWidget(self.rate_canvas, 1)
-        self.rate_tab_layout.addWidget(self.rate_toolbar)
-        self.rate_tab.setLayout(self.rate_tab_layout)
-
-        # לשונית 3: גרף מעבר חום מצטבר מול זמן
-        self.cumulative_tab = QWidget()
-        self.cumulative_tab.setObjectName("graphTabPage")
-
-        self.cumulative_figure = Figure(figsize=(8, 3.3), layout="constrained")
-        self.cumulative_canvas = FigureCanvasQTAgg(self.cumulative_figure)
-        self.cumulative_canvas.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding
-        )
-        self.cumulative_ax = self.cumulative_figure.add_subplot(111)
-        self.style_axes(
-            "Cumulative Heat Transfer vs. Time",
-            self.cumulative_ax,
+        (
+            self.cumulative_tab,
             self.cumulative_figure,
-            "Transferred Energy (kJ)",
+            self.cumulative_canvas,
+            self.cumulative_ax,
+            self.cumulative_toolbar,
+            self.cumulative_tab_layout,
+        ) = self.create_graph_tab(
+            "Cumulative Heat Transfer vs. Time", "Transferred Energy (kJ)"
         )
-
-        self.cumulative_toolbar = NavigationToolbar2QT(
-            self.cumulative_canvas, self
-        )
-
-        self.cumulative_tab_layout = QVBoxLayout()
-        self.cumulative_tab_layout.addWidget(self.cumulative_canvas, 1)
-        self.cumulative_tab_layout.addWidget(self.cumulative_toolbar)
-        self.cumulative_tab.setLayout(self.cumulative_tab_layout)
 
         # הוספת שלוש הלשוניות הקבועות וקביעת ברירת המחדל
         self.graph_tabs.addTab(self.temperature_tab, "Temperature")
         self.graph_tabs.addTab(self.rate_tab, "Heat Transfer Rate")
         self.graph_tabs.addTab(self.cumulative_tab, "Cumulative Heat Transfer")
         self.graph_tabs.setCurrentIndex(0)
+        self.graph_tabs.currentChanged.connect(self.tab_changed)
 
         # יצירת כרטיס הבקרה בצד ימין בפריסה ישירה ללא מנגנון גלילה
         self.controls_card = QWidget()
@@ -494,124 +508,105 @@ class GraphWindow(QWidget):
             QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Expanding
         )
 
-        self.controls_title = QLabel("Graph Controls")
-        self.controls_title.setObjectName("cardTitle")
-        self.controls_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.controls_title = self.create_label(
+            "Graph Controls", "cardTitle", centered=True
+        )
+        controls_divider = self.create_divider()
 
-        controls_divider = QWidget()
-        controls_divider.setObjectName("dividerLine")
-        controls_divider.setFixedHeight(1)
-
-        # יצירת רשימה לבחירת הסימולציה
-        self.simulation_select_label = QLabel("Select Simulation")
-        self.simulation_select_label.setObjectName("secondaryLabel")
-
+        # יצירת רשימות הבחירה של הסימולציה והגוף
+        self.simulation_select_label = self.create_label(
+            "Select Simulation", "secondaryLabel"
+        )
         self.simulation_selector = QComboBox()
         self.simulation_selector.currentIndexChanged.connect(
             self.simulation_changed
         )
 
-        # יצירת רשימה לבחירת הגוף
-        self.body_select_label = QLabel("Select Body")
-        self.body_select_label.setObjectName("secondaryLabel")
-
+        self.body_select_label = self.create_label(
+            "Select Body", "secondaryLabel"
+        )
         self.body_selector = QComboBox()
         self.body_selector.addItems(["Body 1", "Body 2"])
         self.body_selector.setCurrentText("Body 1")
 
-        # חיבור שינוי לשונית לעדכון זמינות בחירת הגוף
-        self.graph_tabs.currentChanged.connect(self.tab_changed)
-
-        # יצירת כפתור שרטוט
-        self.draw_button = QPushButton("Draw")
-        self.draw_button.setObjectName("drawButton")
-        self.draw_button.setEnabled(False)
-        self.draw_button.clicked.connect(self.draw_graph)
-
-        # יצירת כפתור ניקוי
-        self.clear_button = QPushButton("Clear")
-        self.clear_button.setObjectName("graphSecondaryButton")
-        self.clear_button.clicked.connect(self.clear_graph)
-
-        # יצירת כפתור ייצוא נתונים
-        self.export_button = QPushButton("Export Data")
-        self.export_button.setObjectName("graphSecondaryButton")
-        self.export_button.clicked.connect(self.open_export_window)
+        # יצירת שלושת כפתורי הפעולה המרכזיים
+        self.draw_button = self.create_button(
+            "Draw", "drawButton", self.draw_graph, enabled=False
+        )
+        self.clear_button = self.create_button(
+            "Clear", "graphSecondaryButton", self.clear_graph
+        )
+        self.export_button = self.create_button(
+            "Export Data", "graphSecondaryButton", self.open_export_window
+        )
 
         # יצירת אזור המשוואה השולטת כיחידה עצמאית שניתן להסתיר במצב טבלה מורחבת
         self.equation_section = QWidget()
-        equation_divider = QWidget()
-        equation_divider.setObjectName("dividerLine")
-        equation_divider.setFixedHeight(1)
-
-        self.equation_heading = QLabel("Governing Equation")
-        self.equation_heading.setObjectName("equationHeading")
-        self.equation_heading.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        equation_divider = self.create_divider()
+        self.equation_heading = self.create_label(
+            "Governing Equation", "equationHeading", centered=True
+        )
 
         self.equation_card = QWidget()
         self.equation_card.setObjectName("equationCard")
 
-        self.equation_subheading1 = QLabel()
-        self.equation_subheading1.setObjectName("equationSubheading")
-        self.equation_subheading1.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.equation_subheading1 = self.create_label(
+            "", "equationSubheading", centered=True
+        )
+        self.equation_figure1, self.equation_canvas1, self.equation_ax1 = (
+            self.create_equation_canvas()
+        )
+        self.equation_mid_divider = self.create_divider()
 
-        # קנבס Matplotlib ייעודי להצגת המשוואה הראשונה באיכות גבוהה
-        self.equation_figure1 = Figure()
-        self.equation_canvas1 = FigureCanvasQTAgg(self.equation_figure1)
-        self.equation_ax1 = self.equation_figure1.add_subplot(111)
+        self.equation_subheading2 = self.create_label(
+            "", "equationSubheading", centered=True
+        )
+        self.equation_figure2, self.equation_canvas2, self.equation_ax2 = (
+            self.create_equation_canvas()
+        )
+        equation_inner_divider = self.create_divider()
 
-        self.equation_mid_divider = QWidget()
-        self.equation_mid_divider.setObjectName("dividerLine")
-        self.equation_mid_divider.setFixedHeight(1)
-
-        self.equation_subheading2 = QLabel()
-        self.equation_subheading2.setObjectName("equationSubheading")
-        self.equation_subheading2.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        # קנבס Matplotlib ייעודי להצגת המשוואה השנייה במידת הצורך
-        self.equation_figure2 = Figure()
-        self.equation_canvas2 = FigureCanvasQTAgg(self.equation_figure2)
-        self.equation_ax2 = self.equation_figure2.add_subplot(111)
-
-        equation_inner_divider = QWidget()
-        equation_inner_divider.setObjectName("dividerLine")
-        equation_inner_divider.setFixedHeight(1)
-
-        self.equation_explanation_label = QLabel()
-        self.equation_explanation_label.setObjectName("equationExplanation")
+        self.equation_explanation_label = self.create_label(
+            "", "equationExplanation"
+        )
         self.equation_explanation_label.setAlignment(
             Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
         )
         self.equation_explanation_label.setWordWrap(True)
 
         self.equation_card_layout = QVBoxLayout()
-        self.equation_card_layout.addWidget(self.equation_subheading1)
-        self.equation_card_layout.addWidget(self.equation_canvas1)
-        self.equation_card_layout.addWidget(self.equation_mid_divider)
-        self.equation_card_layout.addWidget(self.equation_subheading2)
-        self.equation_card_layout.addWidget(self.equation_canvas2)
-        self.equation_card_layout.addWidget(equation_inner_divider)
-        self.equation_card_layout.addWidget(self.equation_explanation_label)
+        for widget in (
+            self.equation_subheading1,
+            self.equation_canvas1,
+            self.equation_mid_divider,
+            self.equation_subheading2,
+            self.equation_canvas2,
+            equation_inner_divider,
+            self.equation_explanation_label,
+        ):
+            self.equation_card_layout.addWidget(widget)
         self.equation_card.setLayout(self.equation_card_layout)
 
         self.equation_section_layout = QVBoxLayout()
-        self.equation_section_layout.addWidget(equation_divider)
-        self.equation_section_layout.addWidget(self.equation_heading)
-        self.equation_section_layout.addWidget(self.equation_card)
+        for widget in (equation_divider, self.equation_heading, self.equation_card):
+            self.equation_section_layout.addWidget(widget)
         self.equation_section.setLayout(self.equation_section_layout)
 
         # סידור רכיבי הבקרה ישירות בתוך כרטיס הבקרה ללא גלילה
         self.controls_layout = QVBoxLayout()
-        self.controls_layout.addWidget(self.controls_title)
-        self.controls_layout.addWidget(controls_divider)
-        self.controls_layout.addWidget(self.simulation_select_label)
-        self.controls_layout.addWidget(self.simulation_selector)
-        self.controls_layout.addWidget(self.body_select_label)
-        self.controls_layout.addWidget(self.body_selector)
-        self.controls_layout.addWidget(self.draw_button)
-        self.controls_layout.addWidget(self.clear_button)
-        self.controls_layout.addWidget(self.export_button)
-        self.controls_layout.addWidget(self.equation_section)
+        for widget in (
+            self.controls_title,
+            controls_divider,
+            self.simulation_select_label,
+            self.simulation_selector,
+            self.body_select_label,
+            self.body_selector,
+            self.draw_button,
+            self.clear_button,
+            self.export_button,
+            self.equation_section,
+        ):
+            self.controls_layout.addWidget(widget)
         self.controls_layout.addStretch()
         self.controls_card.setLayout(self.controls_layout)
 
@@ -630,16 +625,17 @@ class GraphWindow(QWidget):
         self.table_card = QWidget()
         self.table_card.setObjectName("graphTableCard")
 
-        self.parameters_title = QLabel("Simulation Parameters")
-        self.parameters_title.setObjectName("sectionTitle")
-
-        self.simulations_count_label = QLabel("0 completed simulations")
-        self.simulations_count_label.setObjectName("secondaryLabel")
-
-        # יצירת כפתור להצגה והסתרה של טבלת הפרמטרים
-        self.toggle_table_button = QPushButton("Show Simulation Parameters ▼")
-        self.toggle_table_button.setObjectName("toggleTableButton")
-        self.toggle_table_button.clicked.connect(self.toggle_parameters_table)
+        self.parameters_title = self.create_label(
+            "Simulation Parameters", "sectionTitle"
+        )
+        self.simulations_count_label = self.create_label(
+            "0 completed simulations", "secondaryLabel"
+        )
+        self.toggle_table_button = self.create_button(
+            "Show Simulation Parameters ▼",
+            "toggleTableButton",
+            self.toggle_parameters_table,
+        )
 
         self.table_header_layout = QHBoxLayout()
         self.table_header_layout.addWidget(self.parameters_title)
@@ -647,9 +643,7 @@ class GraphWindow(QWidget):
         self.table_header_layout.addStretch()
         self.table_header_layout.addWidget(self.toggle_table_button)
 
-        self.table_divider = QWidget()
-        self.table_divider.setObjectName("dividerLine")
-        self.table_divider.setFixedHeight(1)
+        self.table_divider = self.create_divider()
         self.table_divider.setVisible(False)
 
         # הגדרת טבלת הפרמטרים בגובה מחושב לכל 12 השורות עם גלילה אופקית להשוואות
@@ -675,23 +669,15 @@ class GraphWindow(QWidget):
         self.parameters_table.setVisible(False)
 
         # הגדרת קטגוריות מעוצבות ומיזוג תאים אנכי בעמודת הקטגוריה
-        general_label = QLabel("General")
-        general_label.setObjectName("categoryGeneral")
-        general_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.parameters_table.setSpan(0, 0, 2, 1)
-        self.parameters_table.setCellWidget(0, 0, general_label)
-
-        body1_label = QLabel("Body 1")
-        body1_label.setObjectName("categoryBody1")
-        body1_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.parameters_table.setSpan(2, 0, 5, 1)
-        self.parameters_table.setCellWidget(2, 0, body1_label)
-
-        body2_label = QLabel("Body 2")
-        body2_label.setObjectName("categoryBody2")
-        body2_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.parameters_table.setSpan(7, 0, 5, 1)
-        self.parameters_table.setCellWidget(7, 0, body2_label)
+        category_groups = [
+            ("General", "categoryGeneral", 0, 2),
+            ("Body 1", "categoryBody1", 2, 5),
+            ("Body 2", "categoryBody2", 7, 5),
+        ]
+        for text, obj_name, start_row, row_span in category_groups:
+            category_label = self.create_label(text, obj_name, centered=True)
+            self.parameters_table.setSpan(start_row, 0, row_span, 1)
+            self.parameters_table.setCellWidget(start_row, 0, category_label)
 
         # מילוי שמות הפרמטרים בעמודה השנייה והוספת קו הפרדה בין הקבוצות
         parameter_names = [
@@ -1052,104 +1038,97 @@ class GraphWindow(QWidget):
         p_gap_lg = self._si(4, 2)
         p_gap_sm = self._si(2, 1)
 
-        if index == 0:
-            self.equation_subheading1.setText("Temperature Change")
-            self.equation_subheading1.setVisible(True)
-            self.render_equation(
-                self.equation_ax1,
-                self.equation_figure1,
-                self.equation_canvas1,
-                r"$\Delta T = \frac{\Delta Q}{m \cdot c}$",
-                17,
-                52,
-            )
+        equation_specs = [
+            {
+                "sub1": "Temperature Change",
+                "eq1": (r"$\Delta T = \frac{\Delta Q}{m \cdot c}$", 17, 52),
+                "show_mid": False,
+                "sub2": None,
+                "eq2": (r"$T_{\mathrm{new}} = T + \Delta T$", 15, 32),
+                "explanation": (
+                    f"<p style='margin:0px 0px {p_gap}px 0px;'>"
+                    "<b style='color:#23364D;'>m</b> &mdash; Mass (kg)</p>"
+                    f"<p style='margin:0px 0px {p_gap}px 0px;'>"
+                    "<b style='color:#23364D;'>c</b> &mdash; Specific heat capacity "
+                    "(J/(kg&middot;&deg;C))</p>"
+                    "<p style='margin:0px;'>"
+                    "<b style='color:#23364D;'>&Delta;Q</b> &mdash; Net heat added (J)</p>"
+                ),
+            },
+            {
+                "sub1": "Heat Transfer Rate",
+                "eq1": (r"$\dot{Q}_{1\to2} = \sigma(T_1 - T_2)$", 15, 46),
+                "show_mid": False,
+                "sub2": None,
+                "eq2": None,
+                "explanation": (
+                    f"<p style='margin:0px 0px {p_gap}px 0px;'>"
+                    "<b style='color:#23364D;'>&sigma;</b> &mdash; Thermal conductance "
+                    "(W/&deg;C)</p>"
+                    f"<p style='margin:0px 0px {p_gap_lg}px 0px;'>"
+                    "<b style='color:#23364D;'>T<sub>1</sub>, T<sub>2</sub></b> "
+                    "&mdash; Temperature (&deg;C)</p>"
+                    f"<p style='margin:0px 0px {p_gap_sm}px 0px; color:#0D9488;'>"
+                    "Positive: Body 1 &rarr; Body 2</p>"
+                    "<p style='margin:0px;'>"
+                    "Negative: Body 2 &rarr; Body 1</p>"
+                ),
+            },
+            {
+                "sub1": "Continuous Model",
+                "eq1": (r"$Q(t) = \int_0^t \dot{Q}(\tau)\,d\tau$", 14, 54),
+                "show_mid": True,
+                "sub2": "Numerical Model",
+                "eq2": (r"$Q_{i+1} = Q_i + \dot{Q}_i\Delta t_i$", 14, 34),
+                "explanation": (
+                    f"<p style='margin:0px 0px {p_gap}px 0px;'>"
+                    "<b style='color:#23364D;'>Q</b> &mdash; Net transferred energy (J)</p>"
+                    f"<p style='margin:0px 0px {p_gap}px 0px;'>"
+                    "<b style='color:#23364D;'>Q&#775;</b> &mdash; Heat transfer rate (W)</p>"
+                    f"<p style='margin:0px 0px {p_gap_lg}px 0px;'>"
+                    "<b style='color:#23364D;'>&Delta;t</b> &mdash; Simulation time step (s)</p>"
+                    "<p style='margin:0px; color:#64748B;'>Displayed in kJ</p>"
+                ),
+            },
+        ]
 
-            self.equation_mid_divider.setVisible(False)
+        spec = equation_specs[index if index in (0, 1) else 2]
+
+        self.equation_subheading1.setText(spec["sub1"])
+        self.equation_subheading1.setVisible(True)
+        latex1, fs1, h1 = spec["eq1"]
+        self.render_equation(
+            self.equation_ax1,
+            self.equation_figure1,
+            self.equation_canvas1,
+            latex1,
+            fs1,
+            h1,
+        )
+
+        self.equation_mid_divider.setVisible(spec["show_mid"])
+        if spec["sub2"] is not None:
+            self.equation_subheading2.setText(spec["sub2"])
+            self.equation_subheading2.setVisible(True)
+        else:
             self.equation_subheading2.setVisible(False)
+
+        if spec["eq2"] is not None:
             self.equation_canvas2.setVisible(True)
+            latex2, fs2, h2 = spec["eq2"]
             self.render_equation(
                 self.equation_ax2,
                 self.equation_figure2,
                 self.equation_canvas2,
-                r"$T_{\mathrm{new}} = T + \Delta T$",
-                15,
-                32,
-            )
-
-            explanation = (
-                f"<p style='margin:0px 0px {p_gap}px 0px;'>"
-                "<b style='color:#23364D;'>m</b> &mdash; Mass (kg)</p>"
-                f"<p style='margin:0px 0px {p_gap}px 0px;'>"
-                "<b style='color:#23364D;'>c</b> &mdash; Specific heat capacity "
-                "(J/(kg&middot;&deg;C))</p>"
-                "<p style='margin:0px;'>"
-                "<b style='color:#23364D;'>&Delta;Q</b> &mdash; Net heat added (J)</p>"
-            )
-        elif index == 1:
-            self.equation_subheading1.setText("Heat Transfer Rate")
-            self.equation_subheading1.setVisible(True)
-            self.render_equation(
-                self.equation_ax1,
-                self.equation_figure1,
-                self.equation_canvas1,
-                r"$\dot{Q}_{1\to2} = \sigma(T_1 - T_2)$",
-                15,
-                46,
-            )
-
-            self.equation_mid_divider.setVisible(False)
-            self.equation_subheading2.setVisible(False)
-            self.equation_canvas2.setVisible(False)
-
-            explanation = (
-                f"<p style='margin:0px 0px {p_gap}px 0px;'>"
-                "<b style='color:#23364D;'>&sigma;</b> &mdash; Thermal conductance "
-                "(W/&deg;C)</p>"
-                f"<p style='margin:0px 0px {p_gap_lg}px 0px;'>"
-                "<b style='color:#23364D;'>T<sub>1</sub>, T<sub>2</sub></b> "
-                "&mdash; Temperature (&deg;C)</p>"
-                f"<p style='margin:0px 0px {p_gap_sm}px 0px; color:#0D9488;'>"
-                "Positive: Body 1 &rarr; Body 2</p>"
-                "<p style='margin:0px;'>"
-                "Negative: Body 2 &rarr; Body 1</p>"
+                latex2,
+                fs2,
+                h2,
             )
         else:
-            self.equation_subheading1.setText("Continuous Model")
-            self.equation_subheading1.setVisible(True)
-            self.render_equation(
-                self.equation_ax1,
-                self.equation_figure1,
-                self.equation_canvas1,
-                r"$Q(t) = \int_0^t \dot{Q}(\tau)\,d\tau$",
-                14,
-                54,
-            )
-
-            self.equation_mid_divider.setVisible(True)
-            self.equation_subheading2.setText("Numerical Model")
-            self.equation_subheading2.setVisible(True)
-            self.equation_canvas2.setVisible(True)
-            self.render_equation(
-                self.equation_ax2,
-                self.equation_figure2,
-                self.equation_canvas2,
-                r"$Q_{i+1} = Q_i + \dot{Q}_i\Delta t_i$",
-                14,
-                34,
-            )
-
-            explanation = (
-                f"<p style='margin:0px 0px {p_gap}px 0px;'>"
-                "<b style='color:#23364D;'>Q</b> &mdash; Net transferred energy (J)</p>"
-                f"<p style='margin:0px 0px {p_gap}px 0px;'>"
-                "<b style='color:#23364D;'>Q&#775;</b> &mdash; Heat transfer rate (W)</p>"
-                f"<p style='margin:0px 0px {p_gap_lg}px 0px;'>"
-                "<b style='color:#23364D;'>&Delta;t</b> &mdash; Simulation time step (s)</p>"
-                "<p style='margin:0px; color:#64748B;'>Displayed in kJ</p>"
-            )
+            self.equation_canvas2.setVisible(False)
 
         eq_text_w = self._si(190, 132)
-        self.equation_explanation_label.setText(explanation)
+        self.equation_explanation_label.setText(spec["explanation"])
         self.equation_explanation_label.ensurePolished()
         self.equation_explanation_label.setMinimumHeight(
             self.equation_explanation_label.heightForWidth(eq_text_w)
