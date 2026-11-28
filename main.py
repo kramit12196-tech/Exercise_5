@@ -12,13 +12,12 @@ from PySide6.QtWidgets import (
     QScrollArea,
     QSizePolicy,
     QSlider,
-    QStyle,
     QVBoxLayout,
     QWidget,
 )
 
 from About import AboutWindow
-from Graph import GraphWindow
+from Graph import GraphWindow, get_widget_screen, get_window_frame_margins
 from Body import Body
 from HeatFlow import HeatFlowWidget
 from Heater import HeaterWidget
@@ -667,40 +666,11 @@ class HeatTransfer(QWidget):
 
     # איתור המסך הפעיל עבור החלון הראשי
     def get_target_screen(self):
-        if self.isVisible():
-            screen = QApplication.screenAt(self.frameGeometry().center())
-            if screen is not None:
-                return screen
-
-        window_handle = self.windowHandle()
-        if window_handle is not None and window_handle.screen() is not None:
-            return window_handle.screen()
-
-        screen = self.screen()
-        if screen is not None:
-            return screen
-
-        return QApplication.primaryScreen()
+        return get_widget_screen(self) or QApplication.primaryScreen()
 
     # מדידת שולי המסגרת ושורת הכותרת של החלון (או הערכה שמרנית לפני הצגה)
     def get_frame_margins(self):
-        if self.isVisible():
-            frame_geom = self.frameGeometry()
-            client_geom = self.geometry()
-            frame_w = max(0, frame_geom.width() - client_geom.width())
-            frame_h = max(0, frame_geom.height() - client_geom.height())
-            if frame_w > 0 or frame_h > 0:
-                return frame_w, frame_h
-
-        title_h = self.style().pixelMetric(
-            QStyle.PixelMetric.PM_TitleBarHeight, None, self
-        )
-        border_w = self.style().pixelMetric(
-            QStyle.PixelMetric.PM_DefaultFrameWidth, None, self
-        )
-        frame_w = max(0, border_w * 2)
-        frame_h = max(32, title_h + border_w)
-        return frame_w, frame_h
+        return get_window_frame_margins(self)
 
     # התאמת גודל ומיקום החלון הראשי לשטח המסך הזמין תוך שמירה מלאה בתוך הגבולות
     def fit_to_available_geometry(self, available):

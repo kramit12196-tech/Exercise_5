@@ -24,6 +24,40 @@ from PySide6.QtWidgets import (
 
 from Export import ExportWindow
 
+
+# איתור המסך הפעיל המכיל חלון נתון (לשימוש משותף של החלון הראשי וחלון הגרפים)
+def get_widget_screen(widget):
+    if widget is None:
+        return None
+    if widget.isVisible():
+        screen = QApplication.screenAt(widget.frameGeometry().center())
+        if screen is not None:
+            return screen
+    window_handle = widget.windowHandle()
+    if window_handle is not None and window_handle.screen() is not None:
+        return window_handle.screen()
+    return widget.screen()
+
+
+# מדידת שולי המסגרת ושורת הכותרת של חלון (או הערכה שמרנית לפני הצגתו)
+def get_window_frame_margins(widget):
+    if widget.isVisible():
+        frame_geom = widget.frameGeometry()
+        client_geom = widget.geometry()
+        frame_w = max(0, frame_geom.width() - client_geom.width())
+        frame_h = max(0, frame_geom.height() - client_geom.height())
+        if frame_w > 0 or frame_h > 0:
+            return frame_w, frame_h
+
+    title_h = widget.style().pixelMetric(
+        QStyle.PixelMetric.PM_TitleBarHeight, None, widget
+    )
+    border_w = widget.style().pixelMetric(
+        QStyle.PixelMetric.PM_DefaultFrameWidth, None, widget
+    )
+    return max(0, border_w * 2), max(32, title_h + border_w)
+
+
 class GraphWindow(QWidget):
     # אתחול חלון הגרפים
     def __init__(self, main_window=None):
@@ -58,14 +92,11 @@ class GraphWindow(QWidget):
 
         self.setupUI()
 
-    # המרת מידה מקורית בפיקסלים לפי מקדם קנה המידה הנוכחי (מניעת הקטנה כפולה)
+    # המרת מידה או גודל גופן מקוריים בפיקסלים לפי קנה המידה הנוכחי (מניעת הקטנה כפולה)
     def _si(self, base_value, minimum=1):
         return max(minimum, int(round(base_value * self.ui_scale)))
 
-    # המרת גודל גופן מקורי בפיקסלים/נקודות תוך שמירה על סף קריאות
-    def _sf(self, base_value, minimum=8):
-        return max(minimum, int(round(base_value * self.ui_scale)))
-
+    # המרת גודל גופן מקורי בנקודות עבור Matplotlib תוך שמירה על סף קריאות
     def _sm(self, base_value, minimum=7.5):
         return max(minimum, round(base_value * self.ui_scale, 1))
 
@@ -80,132 +111,70 @@ class GraphWindow(QWidget):
 
     # החלת גיליון עיצוב מקומי מדורג לחלון הגרפים בלבד מתוך ערכי הבסיס המקוריים
     def apply_scaled_stylesheet(self):
-        s = self.ui_scale
         r_card = self._si(10, 5)
         r_header = self._si(8, 4)
         r_ctrl = self._si(6, 4)
         r_btn = self._si(4, 3)
 
-        f_header_title = self._sf(20, 13)
-        f_header_sub = self._sf(11, 8)
-        f_section = self._sf(15, 10)
-        f_secondary = self._sf(12, 9)
-        f_combo = self._sf(13, 9)
-        f_draw = self._sf(14, 10)
-        f_btn_sec = self._sf(13, 9)
-        f_toggle = self._sf(12, 9)
-        f_table = self._sf(12, 9)
-        f_tab = self._sf(13, 9)
-        f_toolbar_lbl = self._sf(11, 8)
-        f_eq_heading = self._sf(13, 9)
-        f_eq_sub = self._sf(11, 8)
-        f_eq_exp = self._sf(11, 8)
+        f20 = self._si(20, 13)
+        f15 = self._si(15, 10)
+        f14 = self._si(14, 10)
+        f13 = self._si(13, 9)
+        f12 = self._si(12, 9)
+        f11 = self._si(11, 8)
 
-        tb_btn_box = self._si(18, 12)
-        tb_btn_pad = max(1, int(round(2 * s)))
-        tb_pad_v = max(1, int(round(1 * s)))
-        tb_pad_h = self._si(4, 2)
-        tb_spacing = self._si(3, 2)
-        tb_sep_mv = self._si(4, 2)
-        tb_sep_mh = self._si(2, 1)
-
-        tab_pad_v = self._si(8, 4)
-        tab_pad_h = self._si(18, 10)
-        tab_mr = self._si(4, 2)
-        tab_sel_b = max(2, int(round(3 * s)))
-
-        combo_pad_v = max(1, int(round(2 * s)))
-        combo_pad_h = self._si(10, 6)
-        toggle_pad_v = self._si(4, 2)
-        toggle_pad_h = self._si(12, 7)
-        hdr_pad_v = self._si(4, 2)
-        hdr_pad_h = self._si(8, 4)
-        cat_bar = max(3, int(round(4 * s)))
+        tb_btn = self._si(18, 12)
+        cat_bar = self._si(4, 3)
 
         self.setStyleSheet(
             f"""
-            #graphHeaderCard {{
-                border-radius: {r_header}px;
-            }}
-            #graphWindow QLabel#headerTitle {{
-                font-size: {f_header_title}px;
-            }}
-            #graphWindow QLabel#headerSubtitle {{
-                font-size: {f_header_sub}px;
-            }}
-            #graphPlotCard,
-            #graphControlsCard,
-            #graphTableCard {{
-                border-radius: {r_card}px;
-            }}
+            #graphHeaderCard, #graphWindow QWidget#graphTabPage,
+            #graphWindow QWidget#equationCard {{ border-radius: {r_header}px; }}
+            #graphPlotCard, #graphControlsCard,
+            #graphTableCard {{ border-radius: {r_card}px; }}
+            #graphWindow QComboBox, #graphWindow QPushButton#drawButton,
+            #graphWindow QPushButton#graphSecondaryButton,
+            #graphWindow QPushButton#toggleTableButton,
+            #graphWindow QTableWidget#parametersTable,
+            #graphWindow QToolBar#graphToolbar {{ border-radius: {r_ctrl}px; }}
+
+            #graphWindow QLabel#headerTitle {{ font-size: {f20}px; }}
             #graphWindow QLabel#sectionTitle,
-            #graphWindow QLabel#cardTitle {{
-                font-size: {f_section}px;
-            }}
-            #graphWindow QLabel#secondaryLabel {{
-                font-size: {f_secondary}px;
-            }}
-            #graphWindow QComboBox {{
-                border-radius: {r_ctrl}px;
-                padding: {combo_pad_v}px {combo_pad_h}px;
-                font-size: {f_combo}px;
-            }}
-            #graphWindow QPushButton#drawButton {{
-                border-radius: {r_ctrl}px;
-                font-size: {f_draw}px;
-            }}
-            #graphWindow QPushButton#graphSecondaryButton {{
-                border-radius: {r_ctrl}px;
-                font-size: {f_btn_sec}px;
-            }}
-            #graphWindow QPushButton#toggleTableButton {{
-                border-radius: {r_ctrl}px;
-                padding: {toggle_pad_v}px {toggle_pad_h}px;
-                font-size: {f_toggle}px;
-            }}
-            #graphWindow QTableWidget#parametersTable {{
-                border-radius: {r_ctrl}px;
-                font-size: {f_table}px;
-            }}
-            #graphWindow QHeaderView::section {{
-                padding: {hdr_pad_v}px {hdr_pad_h}px;
-                font-size: {f_table}px;
-            }}
-            #graphWindow QLabel#categoryGeneral {{
-                font-size: {f_table}px;
-                border-left: {cat_bar}px solid #64748B;
-            }}
-            #graphWindow QLabel#categoryBody1 {{
-                font-size: {f_table}px;
-                border-left: {cat_bar}px solid #DC2626;
-            }}
-            #graphWindow QLabel#categoryBody2 {{
-                font-size: {f_table}px;
-                border-left: {cat_bar}px solid #2871B8;
-            }}
-            #graphWindow QLabel#tableSeparatorParam,
+            #graphWindow QLabel#cardTitle {{ font-size: {f15}px; }}
+            #graphWindow QPushButton#drawButton {{ font-size: {f14}px; }}
+            #graphWindow QComboBox, #graphWindow QPushButton#graphSecondaryButton,
+            #graphWindow QTabWidget#graphTabs QTabBar::tab,
+            #graphWindow QLabel#equationHeading {{ font-size: {f13}px; }}
+            #graphWindow QLabel#secondaryLabel, #graphWindow QPushButton#toggleTableButton,
+            #graphWindow QTableWidget#parametersTable, #graphWindow QHeaderView::section,
+            #graphWindow QLabel#categoryGeneral, #graphWindow QLabel#categoryBody1,
+            #graphWindow QLabel#categoryBody2, #graphWindow QLabel#tableSeparatorParam,
             #graphWindow QLabel#tableSeparatorValue,
-            #graphWindow QLabel#tableSeparatorValueVariable {{
-                font-size: {f_table}px;
-            }}
+            #graphWindow QLabel#tableSeparatorValueVariable {{ font-size: {f12}px; }}
+            #graphWindow QLabel#headerSubtitle, #graphWindow QToolBar#graphToolbar QLabel,
+            #graphWindow QLabel#equationSubheading,
+            #graphWindow QLabel#equationExplanation {{ font-size: {f11}px; }}
+
+            #graphWindow QComboBox {{ padding: {self._si(2, 1)}px {self._si(10, 6)}px; }}
+            #graphWindow QPushButton#toggleTableButton {{ padding: {self._si(4, 2)}px {self._si(12, 7)}px; }}
+            #graphWindow QHeaderView::section {{ padding: {self._si(4, 2)}px {self._si(8, 4)}px; }}
+            #graphWindow QLabel#categoryGeneral {{ border-left: {cat_bar}px solid #64748B; }}
+            #graphWindow QLabel#categoryBody1 {{ border-left: {cat_bar}px solid #DC2626; }}
+            #graphWindow QLabel#categoryBody2 {{ border-left: {cat_bar}px solid #2871B8; }}
             #graphWindow QToolBar#graphToolbar {{
-                border-radius: {r_ctrl}px;
-                spacing: {tb_spacing}px;
-                padding: {tb_pad_v}px {tb_pad_h}px;
+                spacing: {self._si(3, 2)}px;
+                padding: {self._si(1, 1)}px {self._si(4, 2)}px;
             }}
             #graphWindow QToolBar#graphToolbar::separator {{
-                margin: {tb_sep_mv}px {tb_sep_mh}px;
+                margin: {self._si(4, 2)}px {self._si(2, 1)}px;
             }}
             #graphWindow QToolBar#graphToolbar QToolButton {{
                 border-radius: {r_btn}px;
-                padding: {tb_btn_pad}px;
-                min-width: {tb_btn_box}px;
-                max-width: {tb_btn_box}px;
-                min-height: {tb_btn_box}px;
-                max-height: {tb_btn_box}px;
+                padding: {self._si(2, 1)}px;
+                min-width: {tb_btn}px; max-width: {tb_btn}px;
+                min-height: {tb_btn}px; max-height: {tb_btn}px;
             }}
             #graphWindow QToolBar#graphToolbar QLabel {{
-                font-size: {f_toolbar_lbl}px;
                 padding: 0px {self._si(6, 3)}px 0px 0px;
             }}
             #graphWindow QTabWidget#graphTabs::pane {{
@@ -216,27 +185,11 @@ class GraphWindow(QWidget):
             #graphWindow QTabWidget#graphTabs QTabBar::tab {{
                 border-top-left-radius: {r_header}px;
                 border-top-right-radius: {r_header}px;
-                padding: {tab_pad_v}px {tab_pad_h}px;
-                margin-right: {tab_mr}px;
-                font-size: {f_tab}px;
+                padding: {self._si(8, 4)}px {self._si(18, 10)}px;
+                margin-right: {self._si(4, 2)}px;
             }}
             #graphWindow QTabWidget#graphTabs QTabBar::tab:selected {{
-                border-bottom: {tab_sel_b}px solid #2871B8;
-            }}
-            #graphWindow QWidget#graphTabPage {{
-                border-radius: {r_header}px;
-            }}
-            #graphWindow QLabel#equationHeading {{
-                font-size: {f_eq_heading}px;
-            }}
-            #graphWindow QLabel#equationSubheading {{
-                font-size: {f_eq_sub}px;
-            }}
-            #graphWindow QWidget#equationCard {{
-                border-radius: {r_header}px;
-            }}
-            #graphWindow QLabel#equationExplanation {{
-                font-size: {f_eq_exp}px;
+                border-bottom: {self._si(3, 2)}px solid #2871B8;
             }}
             """
         )
@@ -244,58 +197,52 @@ class GraphWindow(QWidget):
     # עדכון מידות כל הרכיבים, הפריסות, הטבלה, הסרגלים והגרפים לפי מקדם קנה מידה מערכי הבסיס
     def apply_ui_scale(self, scale):
         self.ui_scale = scale
-
-        # 1. גיליון עיצוב מקומי לחלון הגרפים בלבד
         self.apply_scaled_stylesheet()
 
-        # 2. כרטיס כותרת עליון
+        # כרטיס כותרת עליון
         self.header_text_layout.setSpacing(self._si(2, 1))
         self.header_layout.setContentsMargins(
             self._si(16), self._si(8), self._si(16), self._si(8)
         )
 
-        # 3. פריסות לשוניות הגרפים וקנבסים
-        tab_mh = self._si(10)
-        tab_mv = self._si(6)
-        tab_sp = self._si(4)
-        canvas_min_w = self._si(260, 180)
-        canvas_min_h = self._si(120, 84)
-        for layout, canvas in (
-            (self.temperature_tab_layout, self.canvas),
-            (self.rate_tab_layout, self.rate_canvas),
-            (self.cumulative_tab_layout, self.cumulative_canvas),
+        # לשוניות הגרפים, קנבסים וסרגלי ניווט
+        tab_mh, tab_mv, tab_sp = self._si(10), self._si(6), self._si(4)
+        canvas_min = (self._si(260, 180), self._si(120, 84))
+        for layout, canvas, toolbar in (
+            (self.temperature_tab_layout, self.canvas, self.toolbar),
+            (self.rate_tab_layout, self.rate_canvas, self.rate_toolbar),
+            (
+                self.cumulative_tab_layout,
+                self.cumulative_canvas,
+                self.cumulative_toolbar,
+            ),
         ):
             layout.setContentsMargins(tab_mh, tab_mv, tab_mh, tab_mv)
             layout.setSpacing(tab_sp)
-            canvas.setMinimumSize(canvas_min_w, canvas_min_h)
+            canvas.setMinimumSize(*canvas_min)
+            self.style_toolbar(toolbar)
 
-        # 4. סרגלי הניווט של Matplotlib
-        self.style_toolbar(self.toolbar)
-        self.style_toolbar(self.rate_toolbar)
-        self.style_toolbar(self.cumulative_toolbar)
-
-        # 5. כרטיס הבקרה (ללא QScrollArea — פריסה ישירה וסימטרית)
+        # כרטיס הבקרה (פריסה ישירה וסימטרית ללא גלילה)
         ctrl_w = self._si(214, 150)
-        ctrl_mh = self._si(14, 8)
-        ctrl_mv = self._si(8, 5)
-        ctrl_sp = self._si(5, 3)
+        ctrl_mh, ctrl_mv = self._si(14, 8), self._si(8, 5)
         self.controls_card.setFixedWidth(ctrl_w + 2 * ctrl_mh + 2)
         self.controls_layout.setContentsMargins(ctrl_mh, ctrl_mv, ctrl_mh, ctrl_mv)
-        self.controls_layout.setSpacing(ctrl_sp)
-
+        self.controls_layout.setSpacing(self._si(5, 3))
         self.controls_title.setFixedHeight(self._si(24, 16))
-        lbl_h = self._si(17, 13)
-        combo_h = self._si(28, 20)
-        btn_h = self._si(32, 23)
-        self.simulation_select_label.setFixedSize(ctrl_w, lbl_h)
-        self.simulation_selector.setFixedSize(ctrl_w, combo_h)
-        self.body_select_label.setFixedSize(ctrl_w, lbl_h)
-        self.body_selector.setFixedSize(ctrl_w, combo_h)
-        self.draw_button.setFixedSize(ctrl_w, btn_h)
-        self.clear_button.setFixedSize(ctrl_w, btn_h)
-        self.export_button.setFixedSize(ctrl_w, btn_h)
 
-        # 6. אזור המשוואה השולטת
+        lbl_h, combo_h, btn_h = self._si(17, 13), self._si(28, 20), self._si(32, 23)
+        for widget, h in (
+            (self.simulation_select_label, lbl_h),
+            (self.simulation_selector, combo_h),
+            (self.body_select_label, lbl_h),
+            (self.body_selector, combo_h),
+            (self.draw_button, btn_h),
+            (self.clear_button, btn_h),
+            (self.export_button, btn_h),
+        ):
+            widget.setFixedSize(ctrl_w, h)
+
+        # אזור המשוואה השולטת
         eq_canvas_w = self._si(190, 132)
         self.equation_heading.setFixedHeight(self._si(20, 14))
         self.equation_card.setFixedWidth(ctrl_w)
@@ -309,14 +256,13 @@ class GraphWindow(QWidget):
         self.equation_section_layout.setSpacing(self._si(4, 2))
         self.update_equation_display(self.graph_tabs.currentIndex())
 
-        # 7. מכל עליון ופריסה ראשית
+        # מכל עליון, פריסה ראשית וכרטיס טבלת הפרמטרים
         self.top_content_layout.setSpacing(self._si(14, 8))
         self.main_layout.setContentsMargins(
             self._si(12, 8), self._si(10, 6), self._si(12, 8), self._si(10, 6)
         )
         self.main_layout.setSpacing(self._si(8, 5))
 
-        # 8. כרטיס טבלת הפרמטרים
         self.toggle_table_button.setFixedHeight(self._si(26, 19))
         self.table_header_layout.setSpacing(self._si(12, 8))
         self.table_card_layout.setContentsMargins(
@@ -326,12 +272,9 @@ class GraphWindow(QWidget):
 
         self.table_row_height = self._si(22, 16)
         self.table_header_height = self._si(28, 20)
-        self.parameters_table.verticalHeader().setMinimumSectionSize(
-            self.table_row_height
-        )
-        self.parameters_table.verticalHeader().setDefaultSectionSize(
-            self.table_row_height
-        )
+        vheader = self.parameters_table.verticalHeader()
+        vheader.setMinimumSectionSize(self.table_row_height)
+        vheader.setDefaultSectionSize(self.table_row_height)
         for row in range(self.parameters_table.rowCount()):
             self.parameters_table.setRowHeight(row, self.table_row_height)
         self.parameters_table.horizontalHeader().setFixedHeight(
@@ -344,9 +287,7 @@ class GraphWindow(QWidget):
         for col in range(2, self.parameters_table.columnCount()):
             self.parameters_table.setColumnWidth(col, sim_col_w)
 
-        # 9. עדכון גופני Matplotlib בגרפים הקיימים
         self.refresh_axes_typography()
-
         if self.parameters_table.isVisible():
             self.update_expanded_table_height()
 
@@ -729,54 +670,15 @@ class GraphWindow(QWidget):
 
     # איתור המסך הפעיל המכיל את החלון הראשי (או את חלון הגרפים בהפעלה ישירה)
     def get_target_screen(self):
-        if self.main_window is not None:
-            if self.main_window.isVisible():
-                screen = QApplication.screenAt(
-                    self.main_window.frameGeometry().center()
-                )
-                if screen is not None:
-                    return screen
-            window_handle = self.main_window.windowHandle()
-            if window_handle is not None and window_handle.screen() is not None:
-                return window_handle.screen()
-            screen = self.main_window.screen()
-            if screen is not None:
-                return screen
-
-        if self.isVisible():
-            screen = QApplication.screenAt(self.frameGeometry().center())
-            if screen is not None:
-                return screen
-
-        window_handle = self.windowHandle()
-        if window_handle is not None and window_handle.screen() is not None:
-            return window_handle.screen()
-
-        screen = self.screen()
-        if screen is not None:
-            return screen
-
-        return QApplication.primaryScreen()
+        return (
+            get_widget_screen(self.main_window)
+            or get_widget_screen(self)
+            or QApplication.primaryScreen()
+        )
 
     # מדידת שולי המסגרת ושורת הכותרת של החלון (או הערכה שמרנית לפני הצגת החלון)
     def get_frame_margins(self):
-        if self.isVisible():
-            frame_geom = self.frameGeometry()
-            client_geom = self.geometry()
-            frame_w = max(0, frame_geom.width() - client_geom.width())
-            frame_h = max(0, frame_geom.height() - client_geom.height())
-            if frame_w > 0 or frame_h > 0:
-                return frame_w, frame_h
-
-        title_h = self.style().pixelMetric(
-            QStyle.PixelMetric.PM_TitleBarHeight, None, self
-        )
-        border_w = self.style().pixelMetric(
-            QStyle.PixelMetric.PM_DefaultFrameWidth, None, self
-        )
-        frame_w = max(0, border_w * 2)
-        frame_h = max(32, title_h + border_w)
-        return frame_w, frame_h
+        return get_window_frame_margins(self)
 
     # התאמת גודל ומיקום החלון לשטח מסך זמין נתון תוך התחשבות בקנה המידה ובמסגרת
     def fit_to_available_geometry(self, available):
@@ -956,7 +858,7 @@ class GraphWindow(QWidget):
         tb_h = self._si(29, 20)
         btn_px = self._si(24, 17)
         m_h = self._si(2, 1)
-        m_v = max(1, int(round(1 * self.ui_scale)))
+        m_v = self._si(1, 1)
         sp = self._si(3, 2)
 
         toolbar.setObjectName("graphToolbar")
