@@ -130,8 +130,7 @@ class GraphWindow(QWidget):
             f"""
             #graphHeaderCard, #graphWindow QWidget#graphTabPage,
             #graphWindow QWidget#equationCard {{ border-radius: {r_header}px; }}
-            #graphPlotCard, #graphControlsCard,
-            #graphTableCard {{ border-radius: {r_card}px; }}
+            #graphControlsCard, #graphTableCard {{ border-radius: {r_card}px; }}
             #graphWindow QComboBox, #graphWindow QPushButton#drawButton,
             #graphWindow QPushButton#graphSecondaryButton,
             #graphWindow QPushButton#toggleTableButton,
@@ -588,8 +587,6 @@ class GraphWindow(QWidget):
         self.table_divider.setVisible(False)
 
         # הגדרת טבלת הפרמטרים בגובה מחושב לכל 12 השורות עם גלילה אופקית להשוואות
-        self.table_row_height = 22
-        self.table_header_height = 28
         self.parameters_table = QTableWidget(12, 2)
         self.parameters_table.setObjectName("parametersTable")
         self.parameters_table.setHorizontalHeaderLabels(["Category", "Parameter"])
