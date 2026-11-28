@@ -1,5 +1,6 @@
-/* עיצוב החלון הראשי של סימולציית מעבר החום */
-#mainWindow {
+/* עיצוב משותף לחלון הראשי ולחלון הגרפים */
+#mainWindow,
+#graphWindow {
     background-color: #E9EDF2;
     font-family: "Segoe UI";
     color: #23364D;
@@ -11,29 +12,214 @@
     border: none;
 }
 
-#mainWindow QLabel {
+#mainWindow QLabel,
+#graphWindow QLabel {
     color: #23364D;
     background-color: transparent;
     font-family: "Segoe UI";
 }
 
-/* כותרת ראשית כהה */
-#headerCard {
+/* כותרות ראשיות כהות */
+#headerCard,
+#graphHeaderCard {
     background-color: #23364D;
     border-radius: 8px;
 }
 
-#mainWindow QLabel#headerTitle {
+#mainWindow QLabel#headerTitle,
+#graphWindow QLabel#headerTitle {
     color: #FFFFFF;
-    font-size: 22px;
     font-weight: bold;
 }
 
-#mainWindow QLabel#headerSubtitle {
+#mainWindow QLabel#headerTitle {
+    font-size: 22px;
+}
+
+#graphWindow QLabel#headerTitle {
+    font-size: 20px;
+}
+
+#mainWindow QLabel#headerSubtitle,
+#graphWindow QLabel#headerSubtitle {
     color: #CBD5E1;
+}
+
+#mainWindow QLabel#headerSubtitle {
     font-size: 12px;
 }
 
+#graphWindow QLabel#headerSubtitle {
+    font-size: 11px;
+}
+
+/* כרטיסי תוכן לבנים */
+#thermalCard,
+#body1Card,
+#controlsCard,
+#body2Card,
+#graphControlsCard,
+#graphTableCard {
+    background-color: #FFFFFF;
+    border: 1px solid #E3E8EE;
+    border-radius: 10px;
+}
+
+/* כותרות כרטיסים, תוויות משניות ומפרידים */
+#mainWindow QLabel#sectionTitle,
+#mainWindow QLabel#cardTitle,
+#graphWindow QLabel#sectionTitle,
+#graphWindow QLabel#cardTitle {
+    color: #23364D;
+    font-size: 15px;
+    font-weight: bold;
+}
+
+#mainWindow QLabel#bodyTitle,
+#graphWindow QLabel#equationHeading {
+    color: #23364D;
+    font-size: 13px;
+    font-weight: bold;
+}
+
+#mainWindow QLabel#secondaryLabel,
+#graphWindow QLabel#secondaryLabel {
+    color: #64748B;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#mainWindow QLabel#heatRateTitle,
+#mainWindow QLabel#heatRateStrength,
+#graphWindow QLabel#equationSubheading {
+    color: #64748B;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#mainWindow QWidget#dividerLine,
+#graphWindow QWidget#dividerLine {
+    background-color: #E3E8EE;
+}
+
+/* שדות קלט ותיבות בחירה משותפים */
+#mainWindow QDoubleSpinBox,
+#mainWindow QComboBox,
+#graphWindow QComboBox {
+    background-color: #F8FAFC;
+    color: #23364D;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: "Segoe UI";
+}
+
+#mainWindow QDoubleSpinBox {
+    padding: 0px 4px;
+}
+
+#mainWindow QComboBox {
+    padding: 2px 8px;
+}
+
+#graphWindow QComboBox {
+    padding: 2px 10px;
+}
+
+#mainWindow QDoubleSpinBox:focus,
+#mainWindow QComboBox:focus,
+#graphWindow QComboBox:focus {
+    border: 2px solid #2871B8;
+    background-color: #FFFFFF;
+}
+
+#mainWindow QDoubleSpinBox:disabled,
+#mainWindow QComboBox:disabled,
+#graphWindow QComboBox:disabled {
+    background-color: #EDF1F5;
+    color: #94A3B8;
+    border: 1px solid #E3E8EE;
+}
+
+#mainWindow QDoubleSpinBox::up-button,
+#mainWindow QDoubleSpinBox::down-button {
+    subcontrol-origin: border;
+    width: 0px;
+    border: none;
+}
+
+/* כפתורים ראשיים משותפים */
+#mainWindow QPushButton#startButton,
+#graphWindow QPushButton#drawButton {
+    background-color: #2871B8;
+    color: #FFFFFF;
+    border: none;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+#mainWindow QPushButton#startButton:hover,
+#graphWindow QPushButton#drawButton:hover {
+    background-color: #2364A3;
+}
+
+#mainWindow QPushButton#startButton:pressed,
+#graphWindow QPushButton#drawButton:pressed {
+    background-color: #1C5489;
+}
+
+#mainWindow QPushButton#startButton:checked {
+    background-color: #DC2626;
+    color: #FFFFFF;
+}
+
+#mainWindow QPushButton#startButton:checked:hover {
+    background-color: #B91C1C;
+}
+
+#mainWindow QPushButton#startButton:disabled,
+#graphWindow QPushButton#drawButton:disabled {
+    background-color: #EDF1F5;
+    color: #94A3B8;
+    border: 1px solid #CBD5E1;
+}
+
+/* כפתורים משניים משותפים */
+#mainWindow QPushButton#secondaryButton,
+#graphWindow QPushButton#graphSecondaryButton {
+    background-color: #FFFFFF;
+    color: #23364D;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#graphWindow QPushButton#toggleTableButton {
+    background-color: #F8FAFC;
+    color: #23364D;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 4px 12px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#mainWindow QPushButton#secondaryButton:hover,
+#graphWindow QPushButton#graphSecondaryButton:hover,
+#graphWindow QPushButton#toggleTableButton:hover {
+    background-color: #F1F5F9;
+    border: 1px solid #94A3B8;
+}
+
+#mainWindow QPushButton#secondaryButton:pressed,
+#graphWindow QPushButton#graphSecondaryButton:pressed,
+#graphWindow QPushButton#toggleTableButton:pressed {
+    background-color: #E2E8F0;
+}
+
+/* עיצוב ייעודי לחלון הראשי */
 #mainWindow QPushButton#aboutButton {
     background-color: transparent;
     color: #FFFFFF;
@@ -52,34 +238,6 @@
     background-color: #1B2A3D;
 }
 
-/* כרטיסי תוכן לבנים */
-#thermalCard,
-#body1Card,
-#controlsCard,
-#body2Card {
-    background-color: #FFFFFF;
-    border: 1px solid #E3E8EE;
-    border-radius: 10px;
-}
-
-/* כותרות כרטיסים ומפרידים */
-#mainWindow QLabel#sectionTitle {
-    color: #23364D;
-    font-size: 15px;
-    font-weight: bold;
-}
-
-#mainWindow QLabel#cardTitle {
-    color: #23364D;
-    font-size: 15px;
-    font-weight: bold;
-}
-
-#mainWindow QWidget#dividerLine {
-    background-color: #E3E8EE;
-}
-
-/* תווית מצב הסימולציה */
 #mainWindow QLabel#statusLabel {
     color: #64748B;
     background-color: #F1F5F9;
@@ -90,25 +248,11 @@
     font-weight: 600;
 }
 
-/* כותרות ותוויות משניות */
-#mainWindow QLabel#bodyTitle {
-    color: #23364D;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-#mainWindow QLabel#secondaryLabel {
-    color: #64748B;
-    font-size: 12px;
-    font-weight: 600;
-}
-
 #mainWindow QLabel#paramLabel {
     color: #23364D;
     font-size: 13px;
 }
 
-/* מלבני הגופים והמוט המחבר */
 #mainWindow QLabel#bodyVisual {
     color: #FFFFFF;
     font-size: 19px;
@@ -127,36 +271,12 @@
     border-bottom: 1px solid #94A3B8;
 }
 
-/* חיווי גופי חימום */
-#mainWindow QLabel#heaterIndicator {
-    background-color: #E2E8F0;
-    color: #475569;
-    border: 1px solid #CBD5E1;
-    border-radius: 13px;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-/* תצוגת קצב מעבר חום מתחת למוט המחבר */
-#mainWindow QLabel#heatRateTitle {
-    color: #64748B;
-    font-size: 11px;
-    font-weight: 600;
-}
-
 #mainWindow QLabel#heatRateValue {
     color: #23364D;
     font-size: 18px;
     font-weight: bold;
 }
 
-#mainWindow QLabel#heatRateStrength {
-    color: #64748B;
-    font-size: 11px;
-    font-weight: 600;
-}
-
-/* תצוגות לקריאה בלבד */
 #mainWindow QLabel#tempDisplay {
     background-color: #E2E8F0;
     color: #23364D;
@@ -182,70 +302,19 @@
     font-weight: bold;
 }
 
-/* שדות קלט מספריים */
-#mainWindow QDoubleSpinBox {
-    background-color: #F8FAFC;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 0px 4px;
-    font-size: 13px;
-    font-family: "Segoe UI";
-}
-
-#mainWindow QDoubleSpinBox:focus {
-    border: 2px solid #2871B8;
-    background-color: #FFFFFF;
-}
-
-#mainWindow QDoubleSpinBox:disabled {
-    background-color: #EDF1F5;
-    color: #94A3B8;
-    border: 1px solid #E3E8EE;
-}
-
-#mainWindow QDoubleSpinBox::up-button,
-#mainWindow QDoubleSpinBox::down-button {
-    subcontrol-origin: border;
-    width: 0px;
-    border: none;
-}
-
-/* תיבות בחירה */
-#mainWindow QComboBox {
-    background-color: #F8FAFC;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 2px 8px;
-    font-size: 13px;
-    font-family: "Segoe UI";
-}
-
-#mainWindow QComboBox:focus {
-    border: 2px solid #2871B8;
-    background-color: #FFFFFF;
-}
-
-#mainWindow QComboBox:disabled {
-    background-color: #EDF1F5;
-    color: #94A3B8;
-    border: 1px solid #E3E8EE;
-}
-
-/* סליידרים אנכיים לטמפרטורה */
-#mainWindow QSlider::groove:vertical {
-    background-color: #CBD5E1;
-    width: 6px;
-    border-radius: 3px;
-}
-
+/* סליידרים אנכיים לטמפרטורה ואופקיים להספק החימום */
+#mainWindow QSlider::groove:vertical,
 #mainWindow QSlider::sub-page:vertical {
     background-color: #CBD5E1;
     border-radius: 3px;
 }
 
-#mainWindow QSlider::add-page:vertical {
+#mainWindow QSlider::groove:vertical {
+    width: 6px;
+}
+
+#mainWindow QSlider::add-page:vertical,
+#mainWindow QSlider#heatingPowerSlider::sub-page:horizontal {
     background-color: #2871B8;
     border-radius: 3px;
 }
@@ -259,15 +328,17 @@
     border-radius: 9px;
 }
 
-/* סליידרים אופקיים להספק החימום */
+#mainWindow QSlider::handle:vertical:hover {
+    background-color: #2364A3;
+}
+
+#mainWindow QSlider::handle:vertical:disabled {
+    background-color: #94A3B8;
+}
+
 #mainWindow QSlider#heatingPowerSlider::groove:horizontal {
     background-color: #E2E8F0;
     height: 6px;
-    border-radius: 3px;
-}
-
-#mainWindow QSlider#heatingPowerSlider::sub-page:horizontal {
-    background-color: #2871B8;
     border-radius: 3px;
 }
 
@@ -285,202 +356,7 @@
     font-size: 10px;
 }
 
-#mainWindow QSlider::handle:vertical:hover {
-    background-color: #2364A3;
-}
-
-#mainWindow QSlider::handle:vertical:disabled {
-    background-color: #94A3B8;
-}
-
-/* כפתור הפעלה ועצירה ראשי */
-#mainWindow QPushButton#startButton {
-    background-color: #2871B8;
-    color: #FFFFFF;
-    border: none;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: bold;
-}
-
-#mainWindow QPushButton#startButton:hover {
-    background-color: #2364A3;
-}
-
-#mainWindow QPushButton#startButton:pressed {
-    background-color: #1C5489;
-}
-
-#mainWindow QPushButton#startButton:checked {
-    background-color: #DC2626;
-    color: #FFFFFF;
-}
-
-#mainWindow QPushButton#startButton:checked:hover {
-    background-color: #B91C1C;
-}
-
-#mainWindow QPushButton#startButton:disabled {
-    background-color: #EDF1F5;
-    color: #94A3B8;
-    border: 1px solid #CBD5E1;
-}
-
-/* כפתורים משניים */
-#mainWindow QPushButton#secondaryButton {
-    background-color: #FFFFFF;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-#mainWindow QPushButton#secondaryButton:hover {
-    background-color: #F1F5F9;
-    border: 1px solid #94A3B8;
-}
-
-#mainWindow QPushButton#secondaryButton:pressed {
-    background-color: #E2E8F0;
-}
-
-/* Graph window styling */
-#graphWindow {
-    background-color: #E9EDF2;
-    font-family: "Segoe UI";
-    color: #23364D;
-}
-
-#graphWindow QLabel {
-    color: #23364D;
-    background-color: transparent;
-    font-family: "Segoe UI";
-}
-
-#graphHeaderCard {
-    background-color: #23364D;
-    border-radius: 8px;
-}
-
-#graphWindow QLabel#headerTitle {
-    color: #FFFFFF;
-    font-size: 20px;
-    font-weight: bold;
-}
-
-#graphWindow QLabel#headerSubtitle {
-    color: #CBD5E1;
-    font-size: 11px;
-}
-
-#graphPlotCard,
-#graphControlsCard,
-#graphTableCard {
-    background-color: #FFFFFF;
-    border: 1px solid #E3E8EE;
-    border-radius: 10px;
-}
-
-#graphWindow QLabel#sectionTitle,
-#graphWindow QLabel#cardTitle {
-    color: #23364D;
-    font-size: 15px;
-    font-weight: bold;
-}
-
-#graphWindow QLabel#secondaryLabel {
-    color: #64748B;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-#graphWindow QWidget#dividerLine {
-    background-color: #E3E8EE;
-}
-
-#graphWindow QComboBox {
-    background-color: #F8FAFC;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 2px 10px;
-    font-size: 13px;
-    font-family: "Segoe UI";
-}
-
-#graphWindow QComboBox:focus {
-    border: 2px solid #2871B8;
-    background-color: #FFFFFF;
-}
-
-#graphWindow QComboBox:disabled {
-    background-color: #EDF1F5;
-    color: #94A3B8;
-    border: 1px solid #E3E8EE;
-}
-
-#graphWindow QPushButton#drawButton {
-    background-color: #2871B8;
-    color: #FFFFFF;
-    border: none;
-    border-radius: 6px;
-    font-size: 14px;
-    font-weight: bold;
-}
-
-#graphWindow QPushButton#drawButton:hover {
-    background-color: #2364A3;
-}
-
-#graphWindow QPushButton#drawButton:pressed {
-    background-color: #1C5489;
-}
-
-#graphWindow QPushButton#drawButton:disabled {
-    background-color: #EDF1F5;
-    color: #94A3B8;
-    border: 1px solid #CBD5E1;
-}
-
-#graphWindow QPushButton#graphSecondaryButton {
-    background-color: #FFFFFF;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 600;
-}
-
-#graphWindow QPushButton#graphSecondaryButton:hover {
-    background-color: #F1F5F9;
-    border: 1px solid #94A3B8;
-}
-
-#graphWindow QPushButton#graphSecondaryButton:pressed {
-    background-color: #E2E8F0;
-}
-
-#graphWindow QPushButton#toggleTableButton {
-    background-color: #F8FAFC;
-    color: #23364D;
-    border: 1px solid #CBD5E1;
-    border-radius: 6px;
-    padding: 4px 12px;
-    font-size: 12px;
-    font-weight: 600;
-}
-
-#graphWindow QPushButton#toggleTableButton:hover {
-    background-color: #F1F5F9;
-    border: 1px solid #94A3B8;
-}
-
-#graphWindow QPushButton#toggleTableButton:pressed {
-    background-color: #E2E8F0;
-}
-
-/* Simulation parameters table */
+/* טבלת פרמטרי הסימולציה בחלון הגרפים */
 #graphWindow QTableWidget#parametersTable {
     background-color: #FFFFFF;
     alternate-background-color: #F8FAFC;
@@ -513,59 +389,65 @@
     font-weight: bold;
 }
 
-/* Parameter table category cells and group separators */
+/* תאי קטגוריות וקווי הפרדה בטבלת הפרמטרים */
+#graphWindow QLabel#categoryGeneral,
+#graphWindow QLabel#categoryBody1,
+#graphWindow QLabel#categoryBody2 {
+    font-size: 12px;
+    font-weight: bold;
+}
+
+#graphWindow QLabel#categoryGeneral,
+#graphWindow QLabel#categoryBody1 {
+    border-bottom: 2px solid #94A3B8;
+}
+
 #graphWindow QLabel#categoryGeneral {
     background-color: #E7EDF5;
     color: #23364D;
-    font-size: 12px;
-    font-weight: bold;
     border-left: 4px solid #64748B;
-    border-bottom: 2px solid #94A3B8;
 }
 
 #graphWindow QLabel#categoryBody1 {
     background-color: #FBE9E9;
     color: #B91C1C;
-    font-size: 12px;
-    font-weight: bold;
     border-left: 4px solid #DC2626;
-    border-bottom: 2px solid #94A3B8;
 }
 
 #graphWindow QLabel#categoryBody2 {
     background-color: #E8F0FA;
     color: #215B99;
-    font-size: 12px;
-    font-weight: bold;
     border-left: 4px solid #2871B8;
 }
 
-#graphWindow QLabel#tableSeparatorParam {
+#graphWindow QLabel#tableSeparatorParam,
+#graphWindow QLabel#tableSeparatorValue,
+#graphWindow QLabel#tableSeparatorValueVariable {
     background-color: transparent;
-    color: #23364D;
     font-size: 12px;
-    padding: 0px 2px;
     border-bottom: 2px solid #94A3B8;
 }
 
+#graphWindow QLabel#tableSeparatorParam,
 #graphWindow QLabel#tableSeparatorValue {
-    background-color: transparent;
     color: #23364D;
-    font-size: 12px;
+}
+
+#graphWindow QLabel#tableSeparatorParam {
+    padding: 0px 2px;
+}
+
+#graphWindow QLabel#tableSeparatorValue,
+#graphWindow QLabel#tableSeparatorValueVariable {
     padding: 0px;
-    border-bottom: 2px solid #94A3B8;
 }
 
 #graphWindow QLabel#tableSeparatorValueVariable {
-    background-color: transparent;
     color: #B45309;
-    font-size: 12px;
     font-weight: 600;
-    padding: 0px;
-    border-bottom: 2px solid #94A3B8;
 }
 
-/* Matplotlib navigation toolbar */
+/* סרגל כלי הניווט של Matplotlib */
 #graphWindow QToolBar#graphToolbar {
     background-color: #F8FAFC;
     color: #23364D;
@@ -620,7 +502,7 @@
     padding: 0px 6px 0px 0px;
 }
 
-/* Browser-style graph tabs */
+/* לשוניות הגרפים */
 #graphWindow QTabWidget#graphTabs::pane {
     background-color: #FFFFFF;
     border: 1px solid #E3E8EE;
@@ -663,19 +545,7 @@
     border-radius: 8px;
 }
 
-/* Governing equation educational card */
-#graphWindow QLabel#equationHeading {
-    color: #23364D;
-    font-size: 13px;
-    font-weight: bold;
-}
-
-#graphWindow QLabel#equationSubheading {
-    color: #64748B;
-    font-size: 11px;
-    font-weight: 600;
-}
-
+/* כרטיס המשוואה השולטת */
 #graphWindow QWidget#equationCard {
     background-color: #F5F8FB;
     border: 1px solid #CBD5E1;
