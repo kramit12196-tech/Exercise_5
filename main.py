@@ -77,6 +77,259 @@ class HeatTransfer(QWidget):
         self.heating_power2_variable = False
         self.simulation_history = []
 
+    # יצירת קו הפרדה אופקי דק בין כותרת לתוכן הכרטיס
+    def create_divider(self):
+        divider = QWidget()
+        divider.setObjectName("dividerLine")
+        divider.setFixedHeight(1)
+        return divider
+
+    # יצירת שדה קלט מספרי אחיד ללא חצי הגדלה והקטנה
+    def create_double_spinbox(
+        self, minimum, value, suffix, maximum=None, fixed_width=None
+    ):
+        spinbox = QDoubleSpinBox()
+        if fixed_width is not None:
+            spinbox.setFixedSize(fixed_width, 28)
+        else:
+            spinbox.setFixedHeight(28)
+            spinbox.setMinimumWidth(132)
+            spinbox.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+            )
+        spinbox.setMinimum(minimum)
+        if maximum is not None:
+            spinbox.setMaximum(maximum)
+        spinbox.setValue(value)
+        spinbox.setSuffix(suffix)
+        spinbox.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        spinbox.setButtonSymbols(QDoubleSpinBox.ButtonSymbols.NoButtons)
+        return spinbox
+
+    # יצירת כפתור שליטה מרכזי ושורת היישור שלו
+    def create_control_button(self, text, object_name, checkable=False):
+        button = QPushButton(text)
+        button.setObjectName(object_name)
+        button.setFixedHeight(32)
+        button.setMinimumWidth(175)
+        button.setMaximumWidth(240)
+        button.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        button.setCheckable(checkable)
+
+        row_layout = QHBoxLayout()
+        row_layout.setContentsMargins(0, 0, 0, 0)
+        row_layout.addStretch(1)
+        row_layout.addWidget(button, 8)
+        row_layout.addStretch(1)
+        return button, row_layout
+
+    # יצירת תצוגת הגוף התרמי, המבער המונפש וסליידר הטמפרטורה ההתחלתית
+    def create_body_visual_group(self, body_number, initial_temp):
+        title = QLabel(f"Body {body_number} (Custom)")
+        title.setObjectName("bodyTitle")
+        title.setFixedSize(130, 32)
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setWordWrap(True)
+
+        red = min(255, int(initial_temp / 200 * 255))
+        visual = QLabel(f"{initial_temp:.2f} °C")
+        visual.setObjectName("bodyVisual")
+        visual.setFixedSize(130, 100)
+        visual.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        visual.setStyleSheet(
+            f"background-color: rgb({red}, 0, 0); color: #FFFFFF; font-size: 19px; font-weight: bold; border-radius: 6px;"
+        )
+
+        heater = HeaterWidget()
+
+        slider_label = QLabel("Initial Temperature")
+        slider_label.setObjectName("secondaryLabel")
+        slider_label.setFixedSize(96, 32)
+        slider_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        slider_label.setWordWrap(True)
+
+        temperature_slider = QSlider(Qt.Orientation.Vertical)
+        temperature_slider.setFixedSize(24, 100)
+        temperature_slider.setRange(0, 200)
+        temperature_slider.setValue(int(initial_temp))
+
+        visual_layout = QVBoxLayout()
+        visual_layout.setContentsMargins(0, 0, 0, 0)
+        visual_layout.setSpacing(3)
+        visual_layout.addWidget(title)
+        visual_layout.addWidget(visual)
+        visual_layout.addWidget(heater)
+        visual_layout.addStretch()
+
+        slider_row = QHBoxLayout()
+        slider_row.addStretch()
+        slider_row.addWidget(temperature_slider)
+        slider_row.addStretch()
+
+        slider_layout = QVBoxLayout()
+        slider_layout.setContentsMargins(0, 0, 0, 0)
+        slider_layout.setSpacing(3)
+        slider_layout.addWidget(slider_label)
+        slider_layout.addLayout(slider_row)
+        slider_layout.addStretch()
+
+        return {
+            "title": title,
+            "visual": visual,
+            "heater": heater,
+            "temperature_slider": temperature_slider,
+            "visual_layout": visual_layout,
+            "slider_layout": slider_layout,
+        }
+
+    # יצירת כרטיס הפרמטרים הרספונסיבי עבור גוף נתון
+    def create_body_parameters_card(self, body_number, initial_temp):
+        card = QWidget()
+        card.setObjectName(f"body{body_number}Card")
+        card.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+        )
+
+        parameters_title = QLabel(f"Body {body_number} (Custom) Parameters")
+        parameters_title.setObjectName("cardTitle")
+        parameters_title.setFixedHeight(22)
+        parameters_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        divider = self.create_divider()
+
+        # יצירת תוויות הפרמטרים המיושרות לימין
+        labels = {}
+        for key, text in (
+            ("material", "Material"),
+            ("temperature", "Temperature"),
+            ("mass", "Mass"),
+            ("heat_capacity", "Specific Heat Capacity"),
+            ("heating_power", "Heating Power"),
+        ):
+            label = QLabel(text)
+            label.setObjectName("paramLabel")
+            label.setFixedHeight(28)
+            label.setMinimumWidth(132)
+            label.setAlignment(
+                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+            )
+            labels[key] = label
+
+        # יצירת פקדי התצוגה והקלט של הגוף
+        material_selector = QComboBox()
+        material_selector.setFixedHeight(28)
+        material_selector.setMinimumWidth(132)
+        material_selector.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        material_selector.addItems(
+            ["Custom", "Aluminum", "Copper", "Iron / Steel", "Brass", "Glass"]
+        )
+        material_selector.setCurrentText("Custom")
+
+        temperature_display = QLabel(f"{initial_temp:.2f} °C")
+        temperature_display.setObjectName("tempDisplay")
+        temperature_display.setFixedHeight(28)
+        temperature_display.setMinimumWidth(104)
+        temperature_display.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        temperature_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        temperature_trend = QLabel("–")
+        temperature_trend.setObjectName("tempTrend")
+        temperature_trend.setFixedSize(22, 28)
+        temperature_trend.setAlignment(Qt.AlignmentFlag.AlignCenter)
+
+        temp_value_layout = QHBoxLayout()
+        temp_value_layout.setContentsMargins(0, 0, 0, 0)
+        temp_value_layout.setSpacing(4)
+        temp_value_layout.addWidget(temperature_display, 1)
+        temp_value_layout.addWidget(temperature_trend)
+
+        mass_input = self.create_double_spinbox(0.01, 10.0, " kg")
+        heat_capacity_input = self.create_double_spinbox(
+            0.0, 0.40, " J/(kg·°C)", maximum=10000.0
+        )
+        heating_power_input = self.create_double_spinbox(
+            0.0, 0.0, " W", maximum=1000.0
+        )
+
+        heating_power_slider = QSlider(Qt.Orientation.Horizontal)
+        heating_power_slider.setObjectName("heatingPowerSlider")
+        heating_power_slider.setFixedHeight(16)
+        heating_power_slider.setMinimumWidth(132)
+        heating_power_slider.setSizePolicy(
+            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        )
+        heating_power_slider.setRange(0, 1000)
+        heating_power_slider.setSingleStep(1)
+        heating_power_slider.setValue(0)
+
+        power_min_label = QLabel("0 W")
+        power_min_label.setObjectName("sliderRangeLabel")
+        power_max_label = QLabel("1000 W")
+        power_max_label.setObjectName("sliderRangeLabel")
+
+        power_range_layout = QHBoxLayout()
+        power_range_layout.setContentsMargins(0, 0, 0, 0)
+        power_range_layout.addWidget(power_min_label)
+        power_range_layout.addStretch()
+        power_range_layout.addWidget(power_max_label)
+
+        power_control_layout = QVBoxLayout()
+        power_control_layout.setContentsMargins(0, 0, 0, 0)
+        power_control_layout.setSpacing(2)
+        power_control_layout.addWidget(heating_power_input)
+        power_control_layout.addWidget(heating_power_slider)
+        power_control_layout.addLayout(power_range_layout)
+
+        # סידור שורות הנתונים ברשת רספונסיבית מיושרת
+        grid = QGridLayout()
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(6)
+        grid.setColumnStretch(0, 5)
+        grid.setColumnStretch(1, 6)
+        grid.addWidget(labels["material"], 0, 0)
+        grid.addWidget(material_selector, 0, 1)
+        grid.addWidget(labels["temperature"], 1, 0)
+        grid.addLayout(temp_value_layout, 1, 1)
+        grid.addWidget(labels["mass"], 2, 0)
+        grid.addWidget(mass_input, 2, 1)
+        grid.addWidget(labels["heat_capacity"], 3, 0)
+        grid.addWidget(heat_capacity_input, 3, 1)
+        grid.addWidget(
+            labels["heating_power"],
+            4,
+            0,
+            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
+        )
+        grid.addLayout(power_control_layout, 4, 1)
+
+        card_layout = QVBoxLayout()
+        card_layout.setContentsMargins(12, 10, 12, 10)
+        card_layout.setSpacing(6)
+        card_layout.addWidget(parameters_title)
+        card_layout.addWidget(divider)
+        card_layout.addLayout(grid)
+        card_layout.addStretch()
+        card.setLayout(card_layout)
+
+        return {
+            "card": card,
+            "parameters_title": parameters_title,
+            "material_selector": material_selector,
+            "temperature_display": temperature_display,
+            "temperature_trend": temperature_trend,
+            "mass_input": mass_input,
+            "heat_capacity_input": heat_capacity_input,
+            "heating_power_input": heating_power_input,
+            "heating_power_slider": heating_power_slider,
+        }
+
     # בניית ממשק המשתמש
     def setupUI(self):
         self.setObjectName("mainWindow")
@@ -126,59 +379,20 @@ class HeatTransfer(QWidget):
         thermal_header_layout.addStretch()
         thermal_header_layout.addWidget(self.status_label)
 
-        thermal_divider = QWidget()
-        thermal_divider.setObjectName("dividerLine")
-        thermal_divider.setFixedHeight(1)
+        thermal_divider = self.create_divider()
 
-        # יצירת הגוף הראשון והסליידר שלו
-        self.body1_title = QLabel("Body 1 (Custom)")
-        self.body1_title.setObjectName("bodyTitle")
-        self.body1_title.setFixedSize(130, 32)
-        self.body1_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_title.setWordWrap(True)
+        # יצירת שני הגופים התרמיים, המבערים והסליידרים באמצעות מתודת עזר משותפת
+        body1_visuals = self.create_body_visual_group(1, 200.0)
+        self.body1_title = body1_visuals["title"]
+        self.body1_visual = body1_visuals["visual"]
+        self.body1_heater = body1_visuals["heater"]
+        self.body1_temperature_slider = body1_visuals["temperature_slider"]
 
-        self.body1_visual = QLabel("200.00 °C")
-        self.body1_visual.setObjectName("bodyVisual")
-        self.body1_visual.setFixedSize(130, 100)
-        self.body1_visual.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_visual.setStyleSheet(
-            "background-color: rgb(255, 0, 0); color: #FFFFFF; font-size: 19px; font-weight: bold; border-radius: 6px;"
-        )
-
-        # יצירת מבער חימום מונפש מתחת לגוף הראשון
-        self.body1_heater = HeaterWidget()
-
-        self.body1_slider_label = QLabel("Initial Temperature")
-        self.body1_slider_label.setObjectName("secondaryLabel")
-        self.body1_slider_label.setFixedSize(96, 32)
-        self.body1_slider_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_slider_label.setWordWrap(True)
-
-        self.body1_temperature_slider = QSlider(Qt.Orientation.Vertical)
-        self.body1_temperature_slider.setFixedSize(24, 100)
-        self.body1_temperature_slider.setRange(0, 200)
-        self.body1_temperature_slider.setValue(200)
-
-        # סידור תצוגת הגוף הראשון, המבער והסליידר
-        body1_visual_layout = QVBoxLayout()
-        body1_visual_layout.setContentsMargins(0, 0, 0, 0)
-        body1_visual_layout.setSpacing(3)
-        body1_visual_layout.addWidget(self.body1_title)
-        body1_visual_layout.addWidget(self.body1_visual)
-        body1_visual_layout.addWidget(self.body1_heater)
-        body1_visual_layout.addStretch()
-
-        body1_slider_row = QHBoxLayout()
-        body1_slider_row.addStretch()
-        body1_slider_row.addWidget(self.body1_temperature_slider)
-        body1_slider_row.addStretch()
-
-        body1_slider_layout = QVBoxLayout()
-        body1_slider_layout.setContentsMargins(0, 0, 0, 0)
-        body1_slider_layout.setSpacing(3)
-        body1_slider_layout.addWidget(self.body1_slider_label)
-        body1_slider_layout.addLayout(body1_slider_row)
-        body1_slider_layout.addStretch()
+        body2_visuals = self.create_body_visual_group(2, 0.0)
+        self.body2_title = body2_visuals["title"]
+        self.body2_visual = body2_visuals["visual"]
+        self.body2_heater = body2_visuals["heater"]
+        self.body2_temperature_slider = body2_visuals["temperature_slider"]
 
         # יצירת פקד המוליכות והמוט המחבר המונפש
         self.conductance_label = QLabel("Thermal Conductance")
@@ -186,14 +400,8 @@ class HeatTransfer(QWidget):
         self.conductance_label.setFixedSize(200, 18)
         self.conductance_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        self.conductance_input = QDoubleSpinBox()
-        self.conductance_input.setFixedSize(136, 28)
-        self.conductance_input.setMinimum(0.01)
-        self.conductance_input.setValue(1.00)
-        self.conductance_input.setSuffix(" W/°C")
-        self.conductance_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.conductance_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
+        self.conductance_input = self.create_double_spinbox(
+            0.01, 1.00, " W/°C", fixed_width=136
         )
 
         conductance_input_layout = QHBoxLayout()
@@ -236,72 +444,22 @@ class HeatTransfer(QWidget):
         center_upper_layout.addWidget(self.heat_rate_strength)
         center_upper_layout.addStretch()
 
-        # יצירת הגוף השני והסליידר שלו
-        self.body2_title = QLabel("Body 2 (Custom)")
-        self.body2_title.setObjectName("bodyTitle")
-        self.body2_title.setFixedSize(130, 32)
-        self.body2_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_title.setWordWrap(True)
-
-        self.body2_visual = QLabel("0.00 °C")
-        self.body2_visual.setObjectName("bodyVisual")
-        self.body2_visual.setFixedSize(130, 100)
-        self.body2_visual.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_visual.setStyleSheet(
-            "background-color: rgb(0, 0, 0); color: #FFFFFF; font-size: 19px; font-weight: bold; border-radius: 6px;"
-        )
-
-        # יצירת מבער חימום מונפש מתחת לגוף השני
-        self.body2_heater = HeaterWidget()
-
-        self.body2_slider_label = QLabel("Initial Temperature")
-        self.body2_slider_label.setObjectName("secondaryLabel")
-        self.body2_slider_label.setFixedSize(96, 32)
-        self.body2_slider_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_slider_label.setWordWrap(True)
-
-        self.body2_temperature_slider = QSlider(Qt.Orientation.Vertical)
-        self.body2_temperature_slider.setFixedSize(24, 100)
-        self.body2_temperature_slider.setRange(0, 200)
-        self.body2_temperature_slider.setValue(0)
-
-        # סידור תצוגת הגוף השני, המבער והסליידר
-        body2_visual_layout = QVBoxLayout()
-        body2_visual_layout.setContentsMargins(0, 0, 0, 0)
-        body2_visual_layout.setSpacing(3)
-        body2_visual_layout.addWidget(self.body2_title)
-        body2_visual_layout.addWidget(self.body2_visual)
-        body2_visual_layout.addWidget(self.body2_heater)
-        body2_visual_layout.addStretch()
-
-        body2_slider_row = QHBoxLayout()
-        body2_slider_row.addStretch()
-        body2_slider_row.addWidget(self.body2_temperature_slider)
-        body2_slider_row.addStretch()
-
-        body2_slider_layout = QVBoxLayout()
-        body2_slider_layout.setContentsMargins(0, 0, 0, 0)
-        body2_slider_layout.setSpacing(3)
-        body2_slider_layout.addWidget(self.body2_slider_label)
-        body2_slider_layout.addLayout(body2_slider_row)
-        body2_slider_layout.addStretch()
-
         # סידור שני הגופים והמחבר ביניהם בתוך כרטיס המערכת התרמית
         bodies_bridge_layout = QHBoxLayout()
         bodies_bridge_layout.setContentsMargins(0, 0, 0, 0)
         bodies_bridge_layout.setSpacing(0)
-        bodies_bridge_layout.addLayout(body1_visual_layout)
+        bodies_bridge_layout.addLayout(body1_visuals["visual_layout"])
         bodies_bridge_layout.addLayout(center_upper_layout)
-        bodies_bridge_layout.addLayout(body2_visual_layout)
+        bodies_bridge_layout.addLayout(body2_visuals["visual_layout"])
 
         upper_layout = QHBoxLayout()
         upper_layout.setContentsMargins(0, 0, 0, 0)
         upper_layout.addStretch()
-        upper_layout.addLayout(body1_slider_layout)
+        upper_layout.addLayout(body1_visuals["slider_layout"])
         upper_layout.addSpacing(18)
         upper_layout.addLayout(bodies_bridge_layout)
         upper_layout.addSpacing(18)
-        upper_layout.addLayout(body2_slider_layout)
+        upper_layout.addLayout(body2_visuals["slider_layout"])
         upper_layout.addStretch()
 
         thermal_card_layout = QVBoxLayout()
@@ -312,190 +470,28 @@ class HeatTransfer(QWidget):
         thermal_card_layout.addLayout(upper_layout)
         self.thermal_card.setLayout(thermal_card_layout)
 
-        # יצירת כרטיס הפרמטרים הרספונסיבי של הגוף הראשון
-        self.body1_card = QWidget()
-        self.body1_card.setObjectName("body1Card")
-        self.body1_card.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-        )
+        # יצירת כרטיסי הפרמטרים הרספונסיביים של שני הגופים באמצעות מתודת עזר משותפת
+        body1_params = self.create_body_parameters_card(1, 200.0)
+        self.body1_card = body1_params["card"]
+        self.body1_parameters_title = body1_params["parameters_title"]
+        self.body1_material_selector = body1_params["material_selector"]
+        self.body1_temperature_display = body1_params["temperature_display"]
+        self.body1_temperature_trend = body1_params["temperature_trend"]
+        self.body1_mass_input = body1_params["mass_input"]
+        self.body1_heat_capacity_input = body1_params["heat_capacity_input"]
+        self.body1_heating_power_input = body1_params["heating_power_input"]
+        self.body1_heating_power_slider = body1_params["heating_power_slider"]
 
-        self.body1_parameters_title = QLabel("Body 1 (Custom) Parameters")
-        self.body1_parameters_title.setObjectName("cardTitle")
-        self.body1_parameters_title.setFixedHeight(22)
-        self.body1_parameters_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        body1_divider = QWidget()
-        body1_divider.setObjectName("dividerLine")
-        body1_divider.setFixedHeight(1)
-
-        self.body1_material_label = QLabel("Material")
-        self.body1_material_label.setObjectName("paramLabel")
-        self.body1_temperature_label = QLabel("Temperature")
-        self.body1_temperature_label.setObjectName("paramLabel")
-        self.body1_temperature_display = QLabel("200.00 °C")
-        self.body1_temperature_display.setObjectName("tempDisplay")
-        self.body1_mass_label = QLabel("Mass")
-        self.body1_mass_label.setObjectName("paramLabel")
-        self.body1_heat_capacity_label = QLabel("Specific Heat Capacity")
-        self.body1_heat_capacity_label.setObjectName("paramLabel")
-
-        for label in (
-            self.body1_material_label,
-            self.body1_temperature_label,
-            self.body1_mass_label,
-            self.body1_heat_capacity_label,
-        ):
-            label.setFixedHeight(28)
-            label.setMinimumWidth(132)
-            label.setAlignment(
-                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            )
-
-        self.body1_temperature_display.setFixedHeight(28)
-        self.body1_temperature_display.setMinimumWidth(104)
-        self.body1_temperature_display.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_temperature_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        # יצירת מחוון מגמת הטמפרטורה של הגוף הראשון
-        self.body1_temperature_trend = QLabel("–")
-        self.body1_temperature_trend.setObjectName("tempTrend")
-        self.body1_temperature_trend.setFixedSize(22, 28)
-        self.body1_temperature_trend.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        # יצירת פקדי הקלט ובחירת החומר של הגוף הראשון
-        self.body1_material_selector = QComboBox()
-        self.body1_material_selector.setFixedHeight(28)
-        self.body1_material_selector.setMinimumWidth(132)
-        self.body1_material_selector.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_material_selector.addItems(
-            ["Custom", "Aluminum", "Copper", "Iron / Steel", "Brass", "Glass"]
-        )
-        self.body1_material_selector.setCurrentText("Custom")
-
-        self.body1_mass_input = QDoubleSpinBox()
-        self.body1_mass_input.setFixedHeight(28)
-        self.body1_mass_input.setMinimumWidth(132)
-        self.body1_mass_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_mass_input.setMinimum(0.01)
-        self.body1_mass_input.setValue(10.0)
-        self.body1_mass_input.setSuffix(" kg")
-        self.body1_mass_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_mass_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        self.body1_heat_capacity_input = QDoubleSpinBox()
-        self.body1_heat_capacity_input.setFixedHeight(28)
-        self.body1_heat_capacity_input.setMinimumWidth(132)
-        self.body1_heat_capacity_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_heat_capacity_input.setMinimum(0.0)
-        self.body1_heat_capacity_input.setMaximum(10000.0)
-        self.body1_heat_capacity_input.setValue(0.40)
-        self.body1_heat_capacity_input.setSuffix(" J/(kg·°C)")
-        self.body1_heat_capacity_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_heat_capacity_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        # יצירת פקד הספק החימום של הגוף הראשון
-        self.body1_heating_power_label = QLabel("Heating Power")
-        self.body1_heating_power_label.setObjectName("paramLabel")
-        self.body1_heating_power_label.setFixedHeight(28)
-        self.body1_heating_power_label.setMinimumWidth(132)
-        self.body1_heating_power_label.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
-
-        self.body1_heating_power_input = QDoubleSpinBox()
-        self.body1_heating_power_input.setFixedHeight(28)
-        self.body1_heating_power_input.setMinimumWidth(132)
-        self.body1_heating_power_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_heating_power_input.setMinimum(0.0)
-        self.body1_heating_power_input.setMaximum(1000.0)
-        self.body1_heating_power_input.setValue(0.0)
-        self.body1_heating_power_input.setSuffix(" W")
-        self.body1_heating_power_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body1_heating_power_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        # יצירת סליידר אופקי להספק החימום של הגוף הראשון ותוויות טווח
-        self.body1_heating_power_slider = QSlider(Qt.Orientation.Horizontal)
-        self.body1_heating_power_slider.setObjectName("heatingPowerSlider")
-        self.body1_heating_power_slider.setFixedHeight(16)
-        self.body1_heating_power_slider.setMinimumWidth(132)
-        self.body1_heating_power_slider.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body1_heating_power_slider.setRange(0, 1000)
-        self.body1_heating_power_slider.setSingleStep(1)
-        self.body1_heating_power_slider.setValue(0)
-
-        body1_power_min_label = QLabel("0 W")
-        body1_power_min_label.setObjectName("sliderRangeLabel")
-        body1_power_max_label = QLabel("1000 W")
-        body1_power_max_label.setObjectName("sliderRangeLabel")
-
-        body1_power_range_layout = QHBoxLayout()
-        body1_power_range_layout.setContentsMargins(0, 0, 0, 0)
-        body1_power_range_layout.addWidget(body1_power_min_label)
-        body1_power_range_layout.addStretch()
-        body1_power_range_layout.addWidget(body1_power_max_label)
-
-        body1_power_control_layout = QVBoxLayout()
-        body1_power_control_layout.setContentsMargins(0, 0, 0, 0)
-        body1_power_control_layout.setSpacing(2)
-        body1_power_control_layout.addWidget(self.body1_heating_power_input)
-        body1_power_control_layout.addWidget(self.body1_heating_power_slider)
-        body1_power_control_layout.addLayout(body1_power_range_layout)
-
-        body1_temp_value_layout = QHBoxLayout()
-        body1_temp_value_layout.setContentsMargins(0, 0, 0, 0)
-        body1_temp_value_layout.setSpacing(4)
-        body1_temp_value_layout.addWidget(self.body1_temperature_display, 1)
-        body1_temp_value_layout.addWidget(self.body1_temperature_trend)
-
-        # סידור שורות הנתונים של הגוף הראשון ברשת רספונסיבית מיושרת
-        body1_grid = QGridLayout()
-        body1_grid.setContentsMargins(0, 0, 0, 0)
-        body1_grid.setHorizontalSpacing(8)
-        body1_grid.setVerticalSpacing(6)
-        body1_grid.setColumnStretch(0, 5)
-        body1_grid.setColumnStretch(1, 6)
-        body1_grid.addWidget(self.body1_material_label, 0, 0)
-        body1_grid.addWidget(self.body1_material_selector, 0, 1)
-        body1_grid.addWidget(self.body1_temperature_label, 1, 0)
-        body1_grid.addLayout(body1_temp_value_layout, 1, 1)
-        body1_grid.addWidget(self.body1_mass_label, 2, 0)
-        body1_grid.addWidget(self.body1_mass_input, 2, 1)
-        body1_grid.addWidget(self.body1_heat_capacity_label, 3, 0)
-        body1_grid.addWidget(self.body1_heat_capacity_input, 3, 1)
-        body1_grid.addWidget(
-            self.body1_heating_power_label,
-            4,
-            0,
-            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-        )
-        body1_grid.addLayout(body1_power_control_layout, 4, 1)
-
-        body1_layout = QVBoxLayout()
-        body1_layout.setContentsMargins(12, 10, 12, 10)
-        body1_layout.setSpacing(6)
-        body1_layout.addWidget(self.body1_parameters_title)
-        body1_layout.addWidget(body1_divider)
-        body1_layout.addLayout(body1_grid)
-        body1_layout.addStretch()
-        self.body1_card.setLayout(body1_layout)
+        body2_params = self.create_body_parameters_card(2, 0.0)
+        self.body2_card = body2_params["card"]
+        self.body2_parameters_title = body2_params["parameters_title"]
+        self.body2_material_selector = body2_params["material_selector"]
+        self.body2_temperature_display = body2_params["temperature_display"]
+        self.body2_temperature_trend = body2_params["temperature_trend"]
+        self.body2_mass_input = body2_params["mass_input"]
+        self.body2_heat_capacity_input = body2_params["heat_capacity_input"]
+        self.body2_heating_power_input = body2_params["heating_power_input"]
+        self.body2_heating_power_slider = body2_params["heating_power_slider"]
 
         # יצירת כרטיס השליטה המרכזי הרספונסיבי
         self.controls_card = QWidget()
@@ -509,9 +505,7 @@ class HeatTransfer(QWidget):
         self.controls_title.setFixedHeight(22)
         self.controls_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
 
-        controls_divider = QWidget()
-        controls_divider.setObjectName("dividerLine")
-        controls_divider.setFixedHeight(1)
+        controls_divider = self.create_divider()
 
         # יצירת תצוגת זמן הסימולציה ובחירת המהירות בשורה אחת
         self.simulation_time_title = QLabel("Simulation Time")
@@ -574,54 +568,20 @@ class HeatTransfer(QWidget):
         time_speed_row_layout.addStretch()
 
         # יצירת כפתורי השליטה המרכזיים מתחת לשורת הזמן והמהירות
-        self.start_button = QPushButton("Start")
-        self.start_button.setObjectName("startButton")
-        self.start_button.setFixedHeight(32)
-        self.start_button.setMinimumWidth(175)
-        self.start_button.setMaximumWidth(240)
-        self.start_button.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        self.start_button, start_row_layout = self.create_control_button(
+            "Start", "startButton", checkable=True
         )
-        self.start_button.setCheckable(True)
         self.start_button.toggled.connect(self.start_stop_button_method)
 
-        start_row_layout = QHBoxLayout()
-        start_row_layout.setContentsMargins(0, 0, 0, 0)
-        start_row_layout.addStretch(1)
-        start_row_layout.addWidget(self.start_button, 8)
-        start_row_layout.addStretch(1)
-
-        self.graphs_button = QPushButton("Graphs")
-        self.graphs_button.setObjectName("secondaryButton")
-        self.graphs_button.setFixedHeight(32)
-        self.graphs_button.setMinimumWidth(175)
-        self.graphs_button.setMaximumWidth(240)
-        self.graphs_button.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        self.graphs_button, graphs_row_layout = self.create_control_button(
+            "Graphs", "secondaryButton"
         )
         self.graphs_button.clicked.connect(self.open_graphs)
 
-        graphs_row_layout = QHBoxLayout()
-        graphs_row_layout.setContentsMargins(0, 0, 0, 0)
-        graphs_row_layout.addStretch(1)
-        graphs_row_layout.addWidget(self.graphs_button, 8)
-        graphs_row_layout.addStretch(1)
-
-        self.reset_button = QPushButton("Reset Defaults")
-        self.reset_button.setObjectName("secondaryButton")
-        self.reset_button.setFixedHeight(32)
-        self.reset_button.setMinimumWidth(175)
-        self.reset_button.setMaximumWidth(240)
-        self.reset_button.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+        self.reset_button, reset_row_layout = self.create_control_button(
+            "Reset Defaults", "secondaryButton"
         )
         self.reset_button.clicked.connect(self.reset_defaults)
-
-        reset_row_layout = QHBoxLayout()
-        reset_row_layout.setContentsMargins(0, 0, 0, 0)
-        reset_row_layout.addStretch(1)
-        reset_row_layout.addWidget(self.reset_button, 8)
-        reset_row_layout.addStretch(1)
 
         # סידור האזור המרכזי בתוך כרטיס הבקרה
         center_layout = QVBoxLayout()
@@ -637,191 +597,6 @@ class HeatTransfer(QWidget):
         center_layout.addLayout(reset_row_layout)
         center_layout.addStretch()
         self.controls_card.setLayout(center_layout)
-
-        # יצירת כרטיס הפרמטרים הרספונסיבי של הגוף השני
-        self.body2_card = QWidget()
-        self.body2_card.setObjectName("body2Card")
-        self.body2_card.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
-        )
-
-        self.body2_parameters_title = QLabel("Body 2 (Custom) Parameters")
-        self.body2_parameters_title.setObjectName("cardTitle")
-        self.body2_parameters_title.setFixedHeight(22)
-        self.body2_parameters_title.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        body2_divider = QWidget()
-        body2_divider.setObjectName("dividerLine")
-        body2_divider.setFixedHeight(1)
-
-        self.body2_material_label = QLabel("Material")
-        self.body2_material_label.setObjectName("paramLabel")
-        self.body2_temperature_label = QLabel("Temperature")
-        self.body2_temperature_label.setObjectName("paramLabel")
-        self.body2_temperature_display = QLabel("0.00 °C")
-        self.body2_temperature_display.setObjectName("tempDisplay")
-        self.body2_mass_label = QLabel("Mass")
-        self.body2_mass_label.setObjectName("paramLabel")
-        self.body2_heat_capacity_label = QLabel("Specific Heat Capacity")
-        self.body2_heat_capacity_label.setObjectName("paramLabel")
-
-        for label in (
-            self.body2_material_label,
-            self.body2_temperature_label,
-            self.body2_mass_label,
-            self.body2_heat_capacity_label,
-        ):
-            label.setFixedHeight(28)
-            label.setMinimumWidth(132)
-            label.setAlignment(
-                Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-            )
-
-        self.body2_temperature_display.setFixedHeight(28)
-        self.body2_temperature_display.setMinimumWidth(104)
-        self.body2_temperature_display.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_temperature_display.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        # יצירת מחוון מגמת הטמפרטורה של הגוף השני
-        self.body2_temperature_trend = QLabel("–")
-        self.body2_temperature_trend.setObjectName("tempTrend")
-        self.body2_temperature_trend.setFixedSize(22, 28)
-        self.body2_temperature_trend.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        # יצירת פקדי הקלט ובחירת החומר של הגוף השני
-        self.body2_material_selector = QComboBox()
-        self.body2_material_selector.setFixedHeight(28)
-        self.body2_material_selector.setMinimumWidth(132)
-        self.body2_material_selector.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_material_selector.addItems(
-            ["Custom", "Aluminum", "Copper", "Iron / Steel", "Brass", "Glass"]
-        )
-        self.body2_material_selector.setCurrentText("Custom")
-
-        self.body2_mass_input = QDoubleSpinBox()
-        self.body2_mass_input.setFixedHeight(28)
-        self.body2_mass_input.setMinimumWidth(132)
-        self.body2_mass_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_mass_input.setMinimum(0.01)
-        self.body2_mass_input.setValue(10.0)
-        self.body2_mass_input.setSuffix(" kg")
-        self.body2_mass_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_mass_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        self.body2_heat_capacity_input = QDoubleSpinBox()
-        self.body2_heat_capacity_input.setFixedHeight(28)
-        self.body2_heat_capacity_input.setMinimumWidth(132)
-        self.body2_heat_capacity_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_heat_capacity_input.setMinimum(0.0)
-        self.body2_heat_capacity_input.setMaximum(10000.0)
-        self.body2_heat_capacity_input.setValue(0.40)
-        self.body2_heat_capacity_input.setSuffix(" J/(kg·°C)")
-        self.body2_heat_capacity_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_heat_capacity_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        # יצירת פקד הספק החימום של הגוף השני
-        self.body2_heating_power_label = QLabel("Heating Power")
-        self.body2_heating_power_label.setObjectName("paramLabel")
-        self.body2_heating_power_label.setFixedHeight(28)
-        self.body2_heating_power_label.setMinimumWidth(132)
-        self.body2_heating_power_label.setAlignment(
-            Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
-        )
-
-        self.body2_heating_power_input = QDoubleSpinBox()
-        self.body2_heating_power_input.setFixedHeight(28)
-        self.body2_heating_power_input.setMinimumWidth(132)
-        self.body2_heating_power_input.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_heating_power_input.setMinimum(0.0)
-        self.body2_heating_power_input.setMaximum(1000.0)
-        self.body2_heating_power_input.setValue(0.0)
-        self.body2_heating_power_input.setSuffix(" W")
-        self.body2_heating_power_input.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.body2_heating_power_input.setButtonSymbols(
-            QDoubleSpinBox.ButtonSymbols.NoButtons
-        )
-
-        # יצירת סליידר אופקי להספק החימום של הגוף השני ותוויות טווח
-        self.body2_heating_power_slider = QSlider(Qt.Orientation.Horizontal)
-        self.body2_heating_power_slider.setObjectName("heatingPowerSlider")
-        self.body2_heating_power_slider.setFixedHeight(16)
-        self.body2_heating_power_slider.setMinimumWidth(132)
-        self.body2_heating_power_slider.setSizePolicy(
-            QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
-        )
-        self.body2_heating_power_slider.setRange(0, 1000)
-        self.body2_heating_power_slider.setSingleStep(1)
-        self.body2_heating_power_slider.setValue(0)
-
-        body2_power_min_label = QLabel("0 W")
-        body2_power_min_label.setObjectName("sliderRangeLabel")
-        body2_power_max_label = QLabel("1000 W")
-        body2_power_max_label.setObjectName("sliderRangeLabel")
-
-        body2_power_range_layout = QHBoxLayout()
-        body2_power_range_layout.setContentsMargins(0, 0, 0, 0)
-        body2_power_range_layout.addWidget(body2_power_min_label)
-        body2_power_range_layout.addStretch()
-        body2_power_range_layout.addWidget(body2_power_max_label)
-
-        body2_power_control_layout = QVBoxLayout()
-        body2_power_control_layout.setContentsMargins(0, 0, 0, 0)
-        body2_power_control_layout.setSpacing(2)
-        body2_power_control_layout.addWidget(self.body2_heating_power_input)
-        body2_power_control_layout.addWidget(self.body2_heating_power_slider)
-        body2_power_control_layout.addLayout(body2_power_range_layout)
-
-        body2_temp_value_layout = QHBoxLayout()
-        body2_temp_value_layout.setContentsMargins(0, 0, 0, 0)
-        body2_temp_value_layout.setSpacing(4)
-        body2_temp_value_layout.addWidget(self.body2_temperature_display, 1)
-        body2_temp_value_layout.addWidget(self.body2_temperature_trend)
-
-        # סידור שורות הנתונים של הגוף השני ברשת רספונסיבית מיושרת
-        body2_grid = QGridLayout()
-        body2_grid.setContentsMargins(0, 0, 0, 0)
-        body2_grid.setHorizontalSpacing(8)
-        body2_grid.setVerticalSpacing(6)
-        body2_grid.setColumnStretch(0, 5)
-        body2_grid.setColumnStretch(1, 6)
-        body2_grid.addWidget(self.body2_material_label, 0, 0)
-        body2_grid.addWidget(self.body2_material_selector, 0, 1)
-        body2_grid.addWidget(self.body2_temperature_label, 1, 0)
-        body2_grid.addLayout(body2_temp_value_layout, 1, 1)
-        body2_grid.addWidget(self.body2_mass_label, 2, 0)
-        body2_grid.addWidget(self.body2_mass_input, 2, 1)
-        body2_grid.addWidget(self.body2_heat_capacity_label, 3, 0)
-        body2_grid.addWidget(self.body2_heat_capacity_input, 3, 1)
-        body2_grid.addWidget(
-            self.body2_heating_power_label,
-            4,
-            0,
-            Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignRight,
-        )
-        body2_grid.addLayout(body2_power_control_layout, 4, 1)
-
-        body2_layout = QVBoxLayout()
-        body2_layout.setContentsMargins(12, 10, 12, 10)
-        body2_layout.setSpacing(6)
-        body2_layout.addWidget(self.body2_parameters_title)
-        body2_layout.addWidget(body2_divider)
-        body2_layout.addLayout(body2_grid)
-        body2_layout.addStretch()
-        self.body2_card.setLayout(body2_layout)
 
         # סידור שלושת הכרטיסים התחתונים בפריסה רספונסיבית סימטרית
         lower_layout = QHBoxLayout()

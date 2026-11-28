@@ -26,16 +26,8 @@ class Body:
         self.temperature += delta_temperature # עדכון הטמפרטורה של הגוף
         return self.temperature # החזרת הטמפרטורה החדשה של הגוף
 
-# בדיקת המחלקה בהרצה ישירה של הקובץ
 if __name__ == "__main__":
-    # יצירת גוף פיזיקלי עם נתונים התחלתיים
     body = Body(100, 0.15, 200)
-
-    # הצגת הטמפרטורה ההתחלתית
     print("Initial temperature:", body.temperature)
-
-    # הוספת 20 ג'אול לגוף
     print("Temperature after adding heat:", body.add_heat(20))
-
-    # הוצאת 40 ג'אול מהגוף
     print("Temperature after removing heat:", body.add_heat(-40))
